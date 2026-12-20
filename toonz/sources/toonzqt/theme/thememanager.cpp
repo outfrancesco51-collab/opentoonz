@@ -35,7 +35,7 @@ ColorTokens darkTokens() {
 
   t.audioWave     = QColor("#5c9fd6");
   t.keyframe      = QColor("#f0b429");
-  t.selected      = QColor(62, 207, 142, 51); // accent with alpha
+  t.selected      = QColor(62, 207, 142, 51);
   return t;
 }
 
@@ -74,7 +74,6 @@ ColorTokens lightTokens() {
 }
 
 ColorTokens highContrastTokens() {
-  // Start from dark and push contrast further
   ColorTokens t = darkTokens();
   t.textPrimary   = QColor("#ffffff");
   t.textSecondary = QColor("#d0d5e0");
@@ -123,48 +122,321 @@ void ThemeManager::applyToApplication() {
 }
 
 QString ThemeManager::generateStyleSheet() const {
-  // Minimal starter QSS – will be expanded significantly
   const auto &c = m_colors;
+  const auto &s = m_spacing;
+  const auto &r = m_radius;
+
+  // Very expanded starter stylesheet for OpenToonz Next
   return QString(R"(
-    QWidget {
-      background-color: %1;
-      color: %2;
-      font-size: 13px;
-    }
-    QMainWindow, QDialog {
-      background-color: %3;
-    }
-    QDockWidget, QFrame[frameShape="4"] {
-      background-color: %4;
-      border: 1px solid %5;
-    }
-    QMenuBar, QToolBar {
-      background-color: %4;
-      border-bottom: 1px solid %5;
-    }
-    QPushButton {
-      background-color: %6;
-      color: %7;
-      border: 1px solid %5;
-      border-radius: 4px;
-      padding: 4px 12px;
-    }
-    QPushButton:hover {
-      background-color: %8;
-    }
-    QPushButton:pressed {
-      background-color: %9;
-    }
+/* ===== OpenToonz Next – Modern Theme ===== */
+
+QWidget {
+  background-color: %1;
+  color: %2;
+  font-size: 13px;
+  selection-background-color: %3;
+  selection-color: %2;
+}
+
+QMainWindow, QDialog {
+  background-color: %4;
+}
+
+/* ---------- Panels / Dock ---------- */
+QDockWidget {
+  background-color: %5;
+  border: 1px solid %6;
+  titlebar-close-icon: none;
+  titlebar-normal-icon: none;
+}
+QDockWidget::title {
+  background-color: %7;
+  padding: 6px 10px;
+  border-bottom: 1px solid %6;
+  text-align: left;
+}
+QDockWidget::close-button, QDockWidget::float-button {
+  background: transparent;
+  border: none;
+  padding: 2px;
+}
+
+QFrame {
+  border-color: %6;
+}
+
+/* ---------- Menu & Tool bars ---------- */
+QMenuBar {
+  background-color: %5;
+  border-bottom: 1px solid %6;
+  spacing: 2px;
+}
+QMenuBar::item {
+  background: transparent;
+  padding: 6px 10px;
+  border-radius: %8px;
+}
+QMenuBar::item:selected {
+  background-color: %9;
+}
+QMenu {
+  background-color: %5;
+  border: 1px solid %6;
+  padding: 4px;
+}
+QMenu::item {
+  padding: 6px 24px 6px 12px;
+  border-radius: 4px;
+}
+QMenu::item:selected {
+  background-color: %9;
+}
+QMenu::separator {
+  height: 1px;
+  background: %6;
+  margin: 4px 8px;
+}
+
+QToolBar {
+  background-color: %5;
+  border: none;
+  border-bottom: 1px solid %6;
+  spacing: 4px;
+  padding: 4px;
+}
+QToolButton {
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 4px;
+}
+QToolButton:hover {
+  background-color: %9;
+  border-color: %6;
+}
+QToolButton:pressed, QToolButton:checked {
+  background-color: %10;
+}
+
+/* ---------- Buttons ---------- */
+QPushButton {
+  background-color: %7;
+  color: %2;
+  border: 1px solid %6;
+  border-radius: %8px;
+  padding: 5px 14px;
+  min-height: 24px;
+}
+QPushButton:hover {
+  background-color: %9;
+  border-color: %11;
+}
+QPushButton:pressed {
+  background-color: %10;
+}
+QPushButton:disabled {
+  color: %12;
+  background-color: %5;
+}
+QPushButton[primary="true"], QPushButton#primaryButton {
+  background-color: %13;
+  color: %14;
+  border-color: %13;
+}
+QPushButton[primary="true"]:hover {
+  background-color: %15;
+}
+
+/* ---------- Tabs ---------- */
+QTabWidget::pane {
+  border: 1px solid %6;
+  background-color: %5;
+}
+QTabBar::tab {
+  background-color: %7;
+  color: %16;
+  border: 1px solid %6;
+  border-bottom: none;
+  padding: 7px 16px;
+  margin-right: 2px;
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+}
+QTabBar::tab:selected {
+  background-color: %5;
+  color: %2;
+  border-bottom: 2px solid %13;
+}
+QTabBar::tab:hover:!selected {
+  background-color: %9;
+}
+
+/* ---------- Scrollbars ---------- */
+QScrollBar:vertical {
+  background: %5;
+  width: 10px;
+  margin: 0;
+}
+QScrollBar::handle:vertical {
+  background: %11;
+  border-radius: 5px;
+  min-height: 30px;
+}
+QScrollBar::handle:vertical:hover {
+  background: %13;
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+  height: 0;
+}
+QScrollBar:horizontal {
+  background: %5;
+  height: 10px;
+}
+QScrollBar::handle:horizontal {
+  background: %11;
+  border-radius: 5px;
+  min-width: 30px;
+}
+QScrollBar::handle:horizontal:hover {
+  background: %13;
+}
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+  width: 0;
+}
+
+/* ---------- Inputs ---------- */
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextEdit, QPlainTextEdit {
+  background-color: %4;
+  color: %2;
+  border: 1px solid %6;
+  border-radius: 4px;
+  padding: 4px 8px;
+  selection-background-color: %3;
+}
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
+  border-color: %13;
+}
+QComboBox::drop-down {
+  border: none;
+  width: 20px;
+}
+QComboBox QAbstractItemView {
+  background-color: %5;
+  border: 1px solid %6;
+  selection-background-color: %9;
+}
+
+/* ---------- Sliders ---------- */
+QSlider::groove:horizontal {
+  height: 4px;
+  background: %6;
+  border-radius: 2px;
+}
+QSlider::handle:horizontal {
+  background: %13;
+  width: 14px;
+  height: 14px;
+  margin: -5px 0;
+  border-radius: 7px;
+}
+QSlider::sub-page:horizontal {
+  background: %13;
+  border-radius: 2px;
+}
+
+/* ---------- Tree / List / Table ---------- */
+QTreeView, QListView, QTableView {
+  background-color: %5;
+  alternate-background-color: %7;
+  border: 1px solid %6;
+  outline: none;
+}
+QTreeView::item:selected, QListView::item:selected, QTableView::item:selected {
+  background-color: %3;
+  color: %2;
+}
+QHeaderView::section {
+  background-color: %7;
+  color: %16;
+  padding: 6px;
+  border: none;
+  border-right: 1px solid %6;
+  border-bottom: 1px solid %6;
+}
+
+/* ---------- Status bar ---------- */
+QStatusBar {
+  background-color: %5;
+  border-top: 1px solid %6;
+  color: %16;
+}
+
+/* ---------- Tooltips ---------- */
+QToolTip {
+  background-color: %7;
+  color: %2;
+  border: 1px solid %6;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+/* ---------- Timeline specific classes (ModernTimeline) ---------- */
+#ModernTimeline {
+  background-color: %4;
+}
+#ModernTimelineHeader {
+  background-color: %5;
+  border-bottom: 1px solid %6;
+}
+#ModernTimelineTrack {
+  background-color: %5;
+  border-bottom: 1px solid %6;
+}
+#ModernTimelineAudioWave {
+  color: %17;
+}
+#ModernTimelineKeyframe {
+  background-color: %18;
+}
+#ModernTimelinePlayhead {
+  background-color: %13;
+}
+#ModernTimelineSelection {
+  background-color: %3;
+}
+
+/* ---------- Room tabs (future) ---------- */
+#RoomTabBar::tab {
+  background-color: %7;
+  color: %16;
+  padding: 8px 18px;
+  border: none;
+  margin-right: 1px;
+}
+#RoomTabBar::tab:selected {
+  background-color: %5;
+  color: %2;
+  border-bottom: 2px solid %13;
+}
   )")
-  .arg(c.bgBase.name())
-  .arg(c.textPrimary.name())
-  .arg(c.bgDeep.name())
-  .arg(c.surface.name())
-  .arg(c.border.name())
-  .arg(c.bgElevated.name())
-  .arg(c.textPrimary.name())
-  .arg(c.bgHover.name())
-  .arg(c.bgActive.name());
+  .arg(c.bgBase.name())          // %1
+  .arg(c.textPrimary.name())     // %2
+  .arg(c.selected.name(QColor::HexArgb)) // %3
+  .arg(c.bgDeep.name())          // %4
+  .arg(c.surface.name())         // %5
+  .arg(c.border.name())          // %6
+  .arg(c.bgElevated.name())      // %7
+  .arg(r.small)                  // %8
+  .arg(c.bgHover.name())         // %9
+  .arg(c.bgActive.name())        // %10
+  .arg(c.borderStrong.name())    // %11
+  .arg(c.textDisabled.name())    // %12
+  .arg(c.accent.name())          // %13
+  .arg(c.textInverse.name())     // %14
+  .arg(c.accentHover.name())     // %15
+  .arg(c.textSecondary.name())   // %16
+  .arg(c.audioWave.name())       // %17
+  .arg(c.keyframe.name());       // %18
 }
 
 } // namespace OTTheme

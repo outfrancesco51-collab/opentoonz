@@ -1,56 +1,66 @@
-# UI Modernization Plan (Phase 1)
+# UI Modernization Plan (Phase 1) – Updated
 
-## Immediate Tasks
+## Completed in this iteration
 
-1. **Design System foundation**
-   - Color tokens (see DESIGN.md)
-   - ThemeManager class
-   - Base QSS that uses the tokens
+- [x] Design system tokens (`tokens.h`)
+- [x] ThemeManager singleton with Dark / Light / HighContrast
+- [x] Significantly expanded QSS covering:
+  - Main window, docks, menus, toolbars
+  - Buttons (normal + primary)
+  - Tabs, scrollbars, inputs, sliders
+  - Tree/List/Table views
+  - Status bar, tooltips
+  - Special classes for ModernTimeline
+- [x] ModernTimeline stub (`moderntimeline.h/.cpp`)
+  - Ruler with frame ticks + playhead
+  - Drawing level tracks + Audio tracks (placeholder waveform)
+  - Basic click-to-seek
+  - Ready to grow into full multi-track editor
 
-2. **Docking**
-   - Evaluate and integrate Qt Advanced Docking System
-   - Create adapter so existing `TPanel` continues to work
-   - Support auto-hide, tabbed docking, multi-monitor floating
+## Immediate next steps
 
-3. **MainWindow / Rooms**
-   - Cleaner room tabs
-   - Better default layouts for Drawing, Cleanup, Paint, Compose, Audio
-   - Persist modern layouts
+1. **Integrate ThemeManager into the application**
+   - In `main.cpp`, after `QApplication a(argc, argv);` and after preferences are loaded, call:
+     ```cpp
+     #include "toonzqt/theme/thememanager.h"
+     // ...
+     OTTheme::ThemeManager::instance().setTheme(OTTheme::ThemeId::Dark);
+     // or read from Preferences
+     ```
+   - Add a menu entry: View → Theme → Dark / Light / High Contrast
 
-4. **Timeline**
-   - Improve horizontal Timeline view
-   - Prepare visual design for audio tracks (waveforms, volume, mute/solo)
-   - Better layer headers and selection feedback
+2. **Wire ModernTimeline into a Room**
+   - Create a new `TPanel` subclass that hosts `OTModern::ModernTimeline`
+   - Add it to the Drawing or a new “Timeline” room
+   - Keep classic Xsheet available side-by-side during transition
 
-5. **Icons & Polish**
-   - New SVG icon set
-   - Consistent spacing and radii everywhere
-   - High-DPI fixes
+3. **Docking upgrade**
+   - Evaluate Qt Advanced Docking System vs current custom DockLayout
+   - Create thin adapter layer so existing `TPanel` continues to work
 
-## Suggested Directory Structure (new files)
+4. **Expand ModernTimeline**
+   - Real data binding to TXsheet / levels
+   - Zoom (Ctrl+Wheel), horizontal scroll, scrubbing
+   - Audio waveform from real sound columns
+   - Volume automation lanes
+   - Multi-selection, drag reorder of tracks
+
+## Directory layout (current)
 
 ```
 toonz/sources/toonzqt/
 ├── theme/
-│   ├── thememanager.h
-│   ├── thememanager.cpp
 │   ├── tokens.h
-│   └── themes/
-│       ├── dark.qss
-│       └── light.qss
-├── docking/               # ADS wrapper / adapters
-└── modern_timeline/       # New timeline widgets (later)
+│   ├── thememanager.h
+│   └── thememanager.cpp
+└── modern_timeline/
+    ├── moderntimeline.h
+    └── moderntimeline.cpp
 ```
 
-## First Code Deliverables (next commits)
+## Success criteria for Phase 1 (remaining)
 
-- `ThemeManager` skeleton
-- Dark theme QSS that can already be applied
-- Updated README section describing the fork goals
-
-## Success Criteria for Phase 1
-
-- Application starts with a modern dark look
-- Users can switch themes at runtime
-- Docking feels professional and stable
-- Timeline is ready to host advanced audio tracks
+- Theme can be switched at runtime from the menu
+- ModernTimeline appears in at least one Room and can seek frames
+- Docking feels modern and stable
+- Visual consistency across the main panels
