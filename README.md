@@ -1,16 +1,39 @@
-# OpenToonz
+# OpenToonz Next (Fork)
+
+> **This is a modernization fork** of the official OpenToonz project.
+> Official upstream: [opentoonz/opentoonz](https://github.com/opentoonz/opentoonz)
+
+## Vision of this fork
+
+We are rewriting and expanding key parts of OpenToonz:
+
+1. **Modern UI** – Clean dark-first interface, professional docking, better Timeline
+2. **Floating-point Core** – Full float32 / HDR buffers + OpenColorIO
+3. **Advanced FX & Shaders** – Extreme cel / 35mm film emulation + powerful node compositing
+4. **Audio Timeline** – Full multi-track audio editing + DSP (no longer a hidden feature)
+5. **Godot Plugin** – Use OpenToonz animation tools inside Godot via GDExtension
+
+See the full plan in **[ROADMAP.md](ROADMAP.md)**.
+
+### Current focus
+Branch **`ui-modern`** – Design system, ThemeManager, docking and modern Timeline foundation.
+
+## Documentation (this fork)
+
+- [ROADMAP.md](ROADMAP.md) – Overall plan and phases
+- [docs/DESIGN.md](docs/DESIGN.md) – Visual design system & color tokens
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – Technical architecture
+- [docs/UI_MODERNIZATION.md](docs/UI_MODERNIZATION.md) – Detailed UI phase plan
+
+---
+
+## Original OpenToonz README (upstream)
 
 ## ⚠️ **Important**
 
-**OFFICIAL SOURCE ONLY:** The only official websites for OpenToonz are [**opentoonz.github.io**](https://opentoonz.github.io/) and this [GitHub repository](https://github.com/opentoonz/opentoonz). To ensure your security, please avoid downloading OpenToonz from any other domain, as there are no other official mirrors or partner sites.
+**OFFICIAL SOURCE ONLY:** The only official websites for OpenToonz are [**opentoonz.github.io**](https://opentoonz.github.io/) and the upstream [GitHub repository](https://github.com/opentoonz/opentoonz). To ensure your security, please avoid downloading OpenToonz from any other domain, as there are no other official mirrors or partner sites.
 
 [日本語](./doc/README_ja.md) [简体中文](./doc/README_chs.md)
-
-[![](https://ci.appveyor.com/api/projects/status/oa5l5pc964h8fv49/branch/master?svg=true)](https://ci.appveyor.com/project/opentoonz/opentoonz)
-[![Build Windows](https://github.com/opentoonz/opentoonz/actions/workflows/workflow_windows.yml/badge.svg?branch=master)](https://github.com/opentoonz/opentoonz/actions/workflows/workflow_windows.yml)
-[![Build macOS](https://github.com/opentoonz/opentoonz/actions/workflows/workflow_macos.yml/badge.svg?branch=master)](https://github.com/opentoonz/opentoonz/actions/workflows/workflow_macos.yml)
-[![Build Linux](https://github.com/opentoonz/opentoonz/actions/workflows/workflow_linux.yml/badge.svg?branch=master)](https://github.com/opentoonz/opentoonz/actions/workflows/workflow_linux.yml)
-[![Translation status](https://hosted.weblate.org/widgets/opentoonz/-/svg-badge.svg)](https://hosted.weblate.org/engage/opentoonz/)
 
 ## What is OpenToonz?
 
@@ -44,17 +67,6 @@ Older versions and unstable nightly builds are also available at <https://github
 
 For instructions on how to build stylesheets, please [see here](./doc/how_to_stylesheet.md).
 
-Can't develop but still want to help? Help us test individual Pull Requests before they are merged with [these steps](./doc/how_to_test_prs.md).
-
-## Community
-
-- To share tips or to troubleshoot, join the [Google OpenToonz Users forum](https://groups.google.com/forum/#!forum/opentoonz_en)
-- If you found a bug with the software after troubleshooting, or are a developer, search the [Github issues](https://github.com/opentoonz/opentoonz/issues) and post there.
-
-## Documentation
-
-- For general documentation, please [look here](https://github.com/opentoonz/opentoonz_docs).
-
 ## Licensing
 
 - Files outside of the `thirdparty` and `stuff/library/mypaint brushes` directories are based on the Modified BSD License.
@@ -68,9 +80,3 @@ Can't develop but still want to help? Help us test individual Pull Requests befo
 ### Special Thanks
 
 This open-source program is developed from Toonz, a software originally created by Digital Video, S.p.A., Rome, Italy
-
-## Contributing translations
-
-To share updated translation files or review, merge, and refresh catalogs, see
-[Contributing and maintaining translations](toonz/sources/translations/README.md).
-Qt Linguist editing and existing manual translation tools remain supported.
