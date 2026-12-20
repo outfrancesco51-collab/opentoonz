@@ -34,6 +34,8 @@ set(MOC_HEADERS
     ../include/toonzqt/fxselection.h
     ../include/toonzqt/fxsettings.h
     ../include/toonzqt/gutil.h
+    theme/thememanager.h
+    modern_timeline/moderntimeline.h
     ../include/toonzqt/hexcolornames.h
     ../include/toonzqt/histogram.h
     ../include/toonzqt/icongenerator.h
@@ -154,6 +156,8 @@ set(SOURCES
     strokesdata.cpp
     studiopaletteviewer.cpp
     styleeditor.cpp
+    theme/thememanager.cpp
+    modern_timeline/moderntimeline.cpp
     styleindexlineedit.cpp
     swatchviewer.cpp
     tabbar.cpp

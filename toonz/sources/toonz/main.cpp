@@ -24,6 +24,9 @@
 #include "toonzqt/gutil.h"
 #include "toonzqt/pluginloader.h"
 
+// OpenToonz Next – modern theme system
+#include "toonzqt/theme/thememanager.h"
+
 // TnzStdfx includes
 #include "stdfx/shaderfx.h"
 
@@ -762,6 +765,10 @@ int main(int argc, char *argv[]) {
   // Carico lo styleSheet
   QString currentStyle = Preferences::instance()->getCurrentStyleSheet();
   a.setStyleSheet(currentStyle);
+
+  // OpenToonz Next: modern theme overrides the legacy stylesheet after it loads.
+  OTTheme::ThemeManager::instance().setTheme(OTTheme::ThemeId::Dark);
+
 
   // Parse inital stylesheet in ThemeManager
   themeManager.parseCustomPropertiesFromStylesheet(currentStyle);

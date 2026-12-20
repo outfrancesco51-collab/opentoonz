@@ -1,0 +1,56 @@
+# OpenToonz Next – Roadmap
+
+This fork aims to modernize OpenToonz into a next-generation 2D animation platform while preserving its Ghibli heritage and professional workflow.
+
+## Vision
+
+- **Modern UI** first (clean, dark-first, high-DPI, powerful docking)
+- **Core rewritten** around floating-point buffers + OpenColorIO
+- **Extreme cel / 35mm** FX & shaders + professional node-based compositing
+- **Audio as first-class citizen** in the timeline (full editing + DSP)
+- **Godot integration** via GDExtension so OpenToonz can be used inside Godot for game animation
+
+## Phases
+
+### Phase 1 – UI Modern (current focus – branch `ui-modern`)
+- Design system (tokens, dark/light themes, icons)
+- Qt Advanced Docking System (or KDDockWidgets) integration
+- Modern Timeline / Xsheet views
+- Cleaner Rooms / Workspaces
+- High-DPI and accessibility improvements
+- ThemeManager + QSS infrastructure
+
+### Phase 2 – Core Float + FX & Shaders
+- `TPixelF` / `TRasterFP` (float32 / half)
+- Full linear workflow + OCIO
+- Convert existing FX to float
+- New cinematic / cel nodes and shader library
+
+### Phase 3 – Audio Timeline
+- Multi-track audio with waveforms
+- Non-destructive editing, automation, fades
+- Built-in DSP (EQ, compressor, reverb, time-stretch…)
+- Frame-accurate sync and lip-sync helpers
+
+### Phase 4 – Godot Plugin
+- High-quality exporter / importer
+- GDExtension exposing core rendering, brush and timeline subset
+- `OpenToonzCanvas` / `OpenToonzPlayer` nodes + EditorPlugin
+
+## Current Status
+
+- [x] Branch `ui-modern` created
+- [x] Design system and architecture docs started
+- [ ] ThemeManager implementation
+- [ ] ADS / docking integration
+- [ ] First modern Room layouts
+
+## How to Contribute
+
+1. Work on feature branches off `ui-modern` (or later phase branches).
+2. Keep commits focused and well described.
+3. Update this ROADMAP when a milestone is reached.
+
+See also:
+- `docs/DESIGN.md` – Visual design system
+- `docs/ARCHITECTURE.md` – High-level technical architecture
