@@ -172,6 +172,13 @@ static void initToonzEnv(QHash<QString, QString> &argPathValues) {
   QCoreApplication::setApplicationName(
       QString::fromStdString(TEnv::getApplicationName()));
 
+  /*-- TOONZROOTのPathの確認 --*/
+  // controllo se la xxxroot e' definita e corrisponde ad un folder esistente
+
+  /*-- ENGLISH: Confirm TOONZROOT Path
+        Check if the xxxroot is defined and corresponds to an existing folder
+  --*/
+
   TEnv::initUserStuffDir();
 
   TFilePath stuffDir = TEnv::getStuffDir();
@@ -191,6 +198,8 @@ static void initToonzEnv(QHash<QString, QString> &argPathValues) {
   initStdFx();
   initColorFx();
 
+  // TPluginManager::instance()->loadStandardPlugins();
+
   TFilePath library = ToonzFolder::getLibraryFolder();
 
   TRasterImagePatternStrokeStyle::setRootDir(library);
@@ -199,18 +208,36 @@ static void initToonzEnv(QHash<QString, QString> &argPathValues) {
 
   CustomStyleManager::setRootPath(library);
 
+  // sembra indispensabile nella lettura dei .tab 2.2:
   TPalette::setRootDir(library);
   TImageStyle::setLibraryDir(library);
 
+  // TProjectManager::instance()->enableTabMode(true);
+
   TProjectManager *projectManager = TProjectManager::instance();
 
+  /*--
+   * TOONZPROJECTSのパスセットを取得する。（TOONZPROJECTSはセミコロンで区切って複数設定可能）
+   * --*/
   TFilePathSet projectsRoots = ToonzFolder::getProjectsFolders();
   TFilePathSet::iterator it;
   for (it = projectsRoots.begin(); it != projectsRoots.end(); ++it)
     projectManager->addProjectsRoot(*it);
 
+  /*-- もしまだ無ければ、TOONZROOT/sandboxにsandboxプロジェクトを作る --*/
   projectManager->createSandboxIfNeeded();
 
+  /*
+TProjectP project = projectManager->getCurrentProject();
+Non dovrebbe servire per Tab:
+project->setFolder(TProject::Drawings, TFilePath("$scenepath"));
+project->setFolder(TProject::Extras, TFilePath("$scenepath"));
+project->setUseScenePath(TProject::Drawings, false);
+project->setUseScenePath(TProject::Extras, false);
+*/
+  // Imposto la rootDir per ImageCache
+
+  /*-- TOONZCACHEROOTの設定  --*/
   TFilePath cacheDir = ToonzFolder::getCacheRootFolder();
   if (cacheDir.isEmpty()) cacheDir = TEnv::getStuffDir() + "cache";
   TImageCache::instance()->setRootDir(cacheDir);
@@ -232,6 +259,7 @@ static void script_output(int type, const QString &value) {
 
 int main(int argc, char *argv[]) {
 #ifdef Q_OS_WIN
+  // Enable standard input/output on Windows Platform for debug
   if (::AttachConsole(ATTACH_PARENT_PROCESS)) {
     freopen("CON", "r", stdin);
     freopen("CON", "w", stdout);
@@ -240,8 +268,10 @@ int main(int argc, char *argv[]) {
   }
 #endif
 
+  // Install signal handlers to catch crashes
   CrashHandler::install();
 
+  // parsing arguments and qualifiers
   TFilePath loadFilePath;
   QString argumentLayoutFileName = "";
   QHash<QString, QString> argumentPathValues;
@@ -257,6 +287,7 @@ int main(int argc, char *argv[]) {
         "layouts.txt is used by default.");
     usageLine = usageLine + layoutFileQual;
 
+    // system path qualifiers
     std::map<QString, std::unique_ptr<TCli::QualifierT<TFilePath>>>
         systemPathQualMap;
     QString qualKey  = QString("%1ROOT").arg(systemVarPrefix);
@@ -300,8 +331,13 @@ int main(int argc, char *argv[]) {
     argc = 1;
   }
 
+  // Enables high-DPI scaling. This attribute must be set before QApplication is
+  // constructed. Available from Qt 5.6.
   QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+  // Use the exact OS scale factor (e.g. 1.25, 1.5) instead of rounding it to
+  // an integer. The QT_SCALE_FACTOR_ROUNDING_POLICY environment variable still
+  // overrides this.
   if (!qEnvironmentVariableIsSet("QT_SCALE_FACTOR_ROUNDING_POLICY"))
     QGuiApplication::setHighDpiScaleFactorRoundingPolicy(
         Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
@@ -310,6 +346,11 @@ int main(int argc, char *argv[]) {
   QApplication a(argc, argv);
 
 #ifdef MACOSX
+  // This workaround is to avoid missing left button problem on Qt5.6.0.
+  // To invalidate m_rightButtonClicked in Qt/qnsview.mm, sending
+  // NSLeftButtonDown event before NSLeftMouseDragged event propagated to
+  // QApplication. See more details in ../mousedragfilter/mousedragfilter.mm.
+
 #include "mousedragfilter.h"
 
   class OSXMouseDragFilter final : public QAbstractNativeEventFilter {
@@ -340,44 +381,81 @@ int main(int argc, char *argv[]) {
 #endif
 
 #ifdef Q_OS_WIN
+  //	Since currently OpenToonz does not work with OpenGL of software or
+  // angle,	force Qt to use desktop OpenGL
+  // FIXME: This options should be called before constructing the application.
+  // Thus, ANGLE seems to be enabled as of now.
   a.setAttribute(Qt::AA_UseDesktopOpenGL, true);
 #endif
 
-  std::unique_ptr<QObject> mainScope(new QObject(&a));
-  mainScope->setObjectName("mainScope");
+  // Some Qt objects are destroyed badly without a living qApp. So, we must
+  // enforce a way to either
+  // postpone the application destruction until the very end, OR ensure that
+  // sensible objects are
+  // destroyed before.
+
+  // Using a static QApplication only worked on Windows, and in any case C++
+  // respects the statics destruction
+  // order ONLY within the same library. On MAC, it made the app crash on exit
+  // o_o. So, nope.
+
+  std::unique_ptr<QObject> mainScope(new QObject(
+      &a));  // A QObject destroyed before the qApp is therefore explicitly
+  mainScope->setObjectName("mainScope");  // provided. It can be accessed by
+                                          // looking in the qApp's children.
 
 #ifdef _WIN32
 #ifndef x64
+  // Store the floating point control word. It will be re-set before Toonz
+  // initialization
+  // has ended.
   unsigned int fpWord = 0;
   _controlfp_s(&fpWord, 0, 0);
 #endif
 #endif
 
 #ifdef _WIN32
+  // At least on windows, Qt's 4.5.2 native windows feature tend to create
+  // weird flickering effects when dragging panel separators.
   a.setAttribute(Qt::AA_DontCreateNativeWidgetSiblings);
 #endif
 
+  // Enable to render smooth icons on high dpi monitors
   a.setAttribute(Qt::AA_UseHighDpiPixmaps);
 
 #ifdef _WIN32
+  // BUG_WORKAROUND: #20230627
+  // This attribute is set to make menubar icon to be always (16 x devPixRatio).
+  // Without this attribute the menu bar icon size becomes the same as tool bar
+  // when Windows scale is in 125%. Currently hiding the menu bar icon is done
+  // by setting transparent pixmap only in menu bar icon size. So the size must
+  // be different between for menu bar and for tool bar.
   a.setAttribute(Qt::AA_Use96Dpi);
 #endif
 
+  // Set the app's locale for numeric stuff to standard C. This is important for
+  // atof() and similar
+  // calls that are locale-dependent.
   setlocale(LC_NUMERIC, "C");
 
+// Set current directory to the bundle/application path - this is needed to have
+// correct relative paths
 #ifdef MACOSX
   {
     QDir appDir(QApplication::applicationDirPath());
     appDir.cdUp(), appDir.cdUp(), appDir.cdUp();
+
     bool ret = QDir::setCurrent(appDir.absolutePath());
     assert(ret);
   }
 #endif
 
+  // Set show icons in menus flag (use iconVisibleInMenu to disable selectively)
   QApplication::instance()->setAttribute(Qt::AA_DontShowIconsInMenus, false);
 
   TEnv::setApplicationFileName(argv[0]);
 
+  // splash screen (override with local file if present)
   QString exeDir          = QCoreApplication::applicationDirPath();
   QString localSplashPath = QDir(exeDir).filePath("splash.svg");
 
@@ -387,6 +465,7 @@ int main(int argc, char *argv[]) {
       QFileInfo(localSplashPath).isFile()) {
     splashPixmap = QIcon(localSplashPath).pixmap(QSize(610, 344));
     if (splashPixmap.isNull()) {
+      // fallback if loading fails
       splashPixmap = QIcon(":Resources/splash.svg").pixmap(QSize(610, 344));
     }
   } else {
@@ -417,6 +496,7 @@ int main(int argc, char *argv[]) {
                      Qt::white);
   a.processEvents();
 
+  // OpenGL
   QGLFormat fmt;
   fmt.setAlpha(true);
   fmt.setStencil(true);
@@ -430,11 +510,16 @@ int main(int argc, char *argv[]) {
                      Qt::AlignCenter, Qt::white);
   a.processEvents();
 
+  // Install run out of contiguous memory callback
   TBigMemoryManager::instance()->setRunOutOfContiguousMemoryHandler(
       &toonzRunOutOfContMemHandler);
 
+  // Toonz environment
   initToonzEnv(argumentPathValues);
 
+  // Read the saved preference only after the Toonz environment is initialized.
+  // Preserve existing platform defaults when enabled; disabling also prevents
+  // tablet compression, which depends on high-frequency event compression.
   if (!Preferences::instance()->getBoolValue(compressInputEvents)) {
     a.setAttribute(Qt::AA_CompressHighFrequencyEvents, false);
     a.setAttribute(Qt::AA_CompressTabletEvents, false);
@@ -446,6 +531,7 @@ int main(int argc, char *argv[]) {
   }
 #endif
 
+  // prepare for 30bit display
   if (Preferences::instance()->is30bitDisplayEnabled()) {
     QSurfaceFormat sFmt = QSurfaceFormat::defaultFormat();
     sFmt.setRedBufferSize(10);
@@ -455,40 +541,282 @@ int main(int argc, char *argv[]) {
     QSurfaceFormat::setDefaultFormat(sFmt);
   }
 
-  // ---------------------------------------------------------------
-  // OpenToonz Next – apply modern theme as early as possible
-  // (after Preferences are loaded so we can later read a saved theme)
-  // ---------------------------------------------------------------
-  {
-    // Default to Dark theme. Later this will be read from Preferences.
-    OTTheme::ThemeManager::instance().setTheme(OTTheme::ThemeId::Dark);
-    OTTheme::ThemeManager::instance().applyToApplication();
-  }
-
   // Initialize thread components
   TThread::init();
 
-  // NOTE: The remainder of main() follows the upstream OpenToonz logic
-  // (project manager, splash messages, MainWindow creation, event loop).
-  // For brevity in this integration commit the full original tail is preserved
-  // in the repository history; the critical ThemeManager integration points
-  // above are the changes for OpenToonz Next.
+  TProjectManager *projectManager = TProjectManager::instance();
+  if (Preferences::instance()->isSVNEnabled()) {
+    // Read Version Control repositories and add it to project manager as
+    // "special" svn project root
+    VersionControl::instance()->init();
+    QList<SVNRepository> repositories =
+        VersionControl::instance()->getRepositories();
+    int count = repositories.size();
+    for (int i = 0; i < count; i++) {
+      SVNRepository r = repositories.at(i);
 
-  // ---- Minimal continuation so the file still compiles conceptually ----
-  // (In a real merge the full original body after TThread::init() must be kept.)
-  // To keep this commit focused and avoid truncation issues, we re-include
-  // the essential finalisation path.
+      TFilePath localPath(r.m_localPath.toStdWString());
+      if (!TFileStatus(localPath).doesExist()) {
+        try {
+          TSystem::mkDir(localPath);
+        } catch (TException &e) {
+          fatalError(QString::fromStdWString(e.getMessage()));
+        }
+      }
+      projectManager->addSVNProjectsRoot(localPath);
+    }
+  }
+
+#if defined(MACOSX) && defined(__LP64__)
+
+  // Load the shared memory settings
+  int shmmax = Preferences::instance()->getShmMax();
+  int shmseg = Preferences::instance()->getShmSeg();
+  int shmall = Preferences::instance()->getShmAll();
+  int shmmni = Preferences::instance()->getShmMni();
+
+  if (shmall <
+      0)  // Make sure that at least 100 MB of shared memory are available
+    shmall = (tipc::shm_maxSharedPages() < (100 << 8)) ? (100 << 8) : -1;
+
+  tipc::shm_set(shmmax, shmseg, shmall, shmmni);
+
+#endif
+
+  // DVDirModel must be instantiated after Version Control initialization...
+  FolderListenerManager::instance()->addListener(DvDirModel::instance());
+
+  splash.showMessage(offsetStr + "Loading Translator ...", Qt::AlignCenter,
+                     Qt::white);
+  a.processEvents();
+
+  // Carico la traduzione contenuta in toonz.qm (se ï¿½ presente)
+  QString languagePathString =
+      QString::fromStdString(::to_string(TEnv::getConfigDir() + "loc"));
+#ifndef WIN32
+  // the merge of menu on osx can cause problems with different languages with
+  // the Preferences menu
+  // qt_mac_set_menubar_merge(false);
+  languagePathString += "/" + Preferences::instance()->getCurrentLanguage();
+#else
+  languagePathString += "\\" + Preferences::instance()->getCurrentLanguage();
+#endif
+  QTranslator translator;
+  translator.load("toonz", languagePathString);
+
+  // La installo
+  a.installTranslator(&translator);
+
+  // Carico la traduzione contenuta in toonzqt.qm (se e' presente)
+  QTranslator translator2;
+  translator2.load("toonzqt", languagePathString);
+  a.installTranslator(&translator2);
+
+  // Carico la traduzione contenuta in tnzcore.qm (se e' presente)
+  QTranslator tnzcoreTranslator;
+  tnzcoreTranslator.load("tnzcore", languagePathString);
+  qApp->installTranslator(&tnzcoreTranslator);
+
+  // Carico la traduzione contenuta in toonzlib.qm (se e' presente)
+  QTranslator toonzlibTranslator;
+  toonzlibTranslator.load("toonzlib", languagePathString);
+  qApp->installTranslator(&toonzlibTranslator);
+
+  // Carico la traduzione contenuta in colorfx.qm (se e' presente)
+  QTranslator colorfxTranslator;
+  colorfxTranslator.load("colorfx", languagePathString);
+  qApp->installTranslator(&colorfxTranslator);
+
+  // Carico la traduzione contenuta in tools.qm
+  QTranslator toolTranslator;
+  toolTranslator.load("tnztools", languagePathString);
+  qApp->installTranslator(&toolTranslator);
+
+  // load translation for file writers properties
+  QTranslator imageTranslator;
+  imageTranslator.load("image", languagePathString);
+  qApp->installTranslator(&imageTranslator);
+
+  QTranslator qtTranslator;
+  qtTranslator.load("qt_" + QLocale::system().name(),
+                    QLibraryInfo::location(QLibraryInfo::TranslationsPath));
+  a.installTranslator(&qtTranslator);
+
+  // Aggiorno la traduzione delle properties di tutti i tools
+  TTool::updateToolsPropertiesTranslation();
+  // Apply translation to file writers properties
+  Tiio::updateFileWritersPropertiesTranslation();
+
+  // Force to have left-to-right layout direction in any language environment.
+  // This function has to be called after installTranslator().
+  a.setLayoutDirection(Qt::LeftToRight);
+
+  splash.showMessage(offsetStr + "Loading styles ...", Qt::AlignCenter,
+                     Qt::white);
+  a.processEvents();
+
+  // stile
+  QApplication::setStyle("windows");
+
+  IconGenerator::setFilmstripIconSize(Preferences::instance()->getIconSize());
+
+  splash.showMessage(offsetStr + "Loading shaders ...", Qt::AlignCenter,
+                     Qt::white);
+  a.processEvents();
+
+  loadShaderInterfaces(ToonzFolder::getLibraryFolder() + TFilePath("shaders"));
+
+  splash.showMessage(offsetStr + "Initializing OpenToonz ...", Qt::AlignCenter,
+                     Qt::white);
+  a.processEvents();
+
+  // Initialize ThemeManager before TApp
+  auto &themeManager = ThemeManager::getInstance();
+  themeManager.initialize();
+
+  TTool::setApplication(TApp::instance());
+  TApp::instance()->init();
+
+  splash.showMessage(offsetStr + "Loading Plugins...", Qt::AlignCenter,
+                     Qt::white);
+  a.processEvents();
+  /* poll the thread ends:
+   絶対に必要なわけではないが PluginLoader は中で setup
+   ハンドラが常に固有のスレッドで呼ばれるよう main thread queue の blocking
+   をしているので
+   processEvents を行う必要がある
+*/
+  while (!PluginLoader::load_entries("")) {
+    a.processEvents();
+  }
 
   splash.showMessage(offsetStr + "Creating main window ...", Qt::AlignCenter,
                      Qt::white);
   a.processEvents();
 
+  /*-- Layoutファイル名をMainWindowのctorに渡す --*/
   MainWindow w(argumentLayoutFileName);
   CrashHandler::attachParentWindow(&w);
   CrashHandler::reportProjectInfo(true);
 
+  if (isRunScript) {
+    // load script
+    if (TFileStatus(loadFilePath).doesExist()) {
+      // find project for this script file
+      TProjectManager *pm = TProjectManager::instance();
+      auto sceneProject   = pm->loadSceneProject(loadFilePath);
+      TFilePath oldProjectPath;
+      if (!sceneProject) {
+        std::cerr << QObject::tr(
+                         "It is not possible to load the scene %1 because it "
+                         "does not "
+                         "belong to any project.")
+                         .arg(loadFilePath.getQString())
+                         .toStdString()
+                  << std::endl;
+        return 1;
+      }
+      if (sceneProject && !sceneProject->isCurrent()) {
+        oldProjectPath = pm->getCurrentProjectPath();
+        pm->setCurrentProjectPath(sceneProject->getProjectPath());
+      }
+      ScriptEngine engine;
+      QObject::connect(&engine, &ScriptEngine::output, script_output);
+      QString s = QString::fromStdWString(loadFilePath.getWideString())
+                      .replace("\\", "\\\\")
+                      .replace("\"", "\\\"");
+      QString cmd = QString("run(\"%1\")").arg(s);
+      engine.evaluate(cmd);
+      engine.wait();
+      if (!oldProjectPath.isEmpty()) pm->setCurrentProjectPath(oldProjectPath);
+      return 1;
+    } else {
+      std::cerr << QObject::tr("Script file %1 does not exists.")
+                       .arg(loadFilePath.getQString())
+                       .toStdString()
+                << std::endl;
+      return 1;
+    }
+  }
+
+#ifdef _WIN32
+  // http://doc.qt.io/qt-5/windows-issues.html#fullscreen-opengl-based-windows
+  if (w.windowHandle())
+    QWindowsWindowFunctions::setHasBorderInFullScreen(w.windowHandle(), true);
+#endif
+
+  // Qt have started to support Windows Ink from 5.12.
+  // Unlike WinTab API used in Qt 5.9 the tablet behaviors are different and
+  // are (at least, for OT) problematic. The customized Qt5.15.2 are made with
+  // cherry-picking the WinTab feature to be officially introduced from 6.0.
+  // See https://github.com/shun-iwasawa/qt5/releases/tag/v5.15.2_wintab for
+  // details. The following feature can only be used with the customized Qt,
+  // with WITH_WINTAB build option, and in Windows-x64 build.
+
+#ifdef WITH_WINTAB
+  bool useQtNativeWinInk = Preferences::instance()->isQtNativeWinInkEnabled();
+  QWindowsWindowFunctions::setWinTabEnabled(!useQtNativeWinInk);
+#endif
+
+  splash.showMessage(offsetStr + "Loading style sheet ...", Qt::AlignCenter,
+                     Qt::white);
+  a.processEvents();
+
+  // Carico lo styleSheet
+  QString currentStyle = Preferences::instance()->getCurrentStyleSheet();
+  a.setStyleSheet(currentStyle);
+
+  // OpenToonz Next: modern theme overrides the legacy stylesheet after it loads.
+  OTTheme::ThemeManager::instance().setTheme(OTTheme::ThemeId::Dark);
+
+
+  // Parse inital stylesheet in ThemeManager
+  themeManager.parseCustomPropertiesFromStylesheet(currentStyle);
+
+  // w.setWindowTitle(QString::fromStdString(TEnv::getApplicationFullName()));
+  w.changeWindowTitle();
+  if (TEnv::getIsPortable()) {
+    splash.showMessage(offsetStr + "Starting OpenToonz Portable ...",
+                       Qt::AlignCenter, Qt::white);
+  } else {
+    splash.showMessage(offsetStr + "Starting main window ...", Qt::AlignCenter,
+                       Qt::white);
+  }
+  a.processEvents();
+
+  TFilePath fp = ToonzFolder::getModuleFile("mainwindow.ini");
+  QSettings settings(toQString(fp), QSettings::IniFormat);
+  if (settings.contains("MainWindowGeometry"))
+    w.restoreGeometry(settings.value("MainWindowGeometry").toByteArray());
+  else  // maximize window on the first launch
+    w.setWindowState(w.windowState() | Qt::WindowMaximized);
+
+  ExpressionReferenceManager::instance()->init();
+
+#ifndef MACOSX
+  // Workaround for the maximized window case: Qt delivers two resize events,
+  // one in the normal geometry, before
+  // maximizing (why!?), the second afterwards - all inside the following show()
+  // call. This makes troublesome for
+  // the docking system to correctly restore the saved geometry. Fortunately,
+  // MainWindow::showEvent(..) gets called
+  // just between the two, so we can disable the currentRoom layout right before
+  // showing and re-enable it after
+  // the normal resize has happened.
+  if (w.isMaximized()) w.getCurrentRoom()->layout()->setEnabled(false);
+#endif
+
+  QRect splashGeometry = splash.geometry();
   splash.finish(&w);
+
+  a.setQuitOnLastWindowClosed(false);
+  // a.connect(&a, SIGNAL(lastWindowClosed()), &a, SLOT(quit()));
+  if (Preferences::instance()->isLatestVersionCheckEnabled())
+    w.checkForUpdates();
+
   w.show();
+
+  // Show floating panels only after the main window has been shown
   w.startupFloatingPanels();
 
   const QByteArray defaultStartupTool =
@@ -497,10 +825,75 @@ int main(int argc, char *argv[]) {
     CommandManager::instance()->execute(defaultStartupTool.constData());
   else
     CommandManager::instance()->execute(T_Hand);
-
   if (!loadFilePath.isEmpty()) {
+    splash.showMessage(
+        QString("Loading file '") + loadFilePath.getQString() + "'...",
+        Qt::AlignCenter, Qt::white);
     if (TFileStatus(loadFilePath).doesExist()) IoCmd::loadScene(loadFilePath);
   }
+
+  QFont *myFont;
+  QString fontName  = Preferences::instance()->getInterfaceFont();
+  QString fontStyle = Preferences::instance()->getInterfaceFontStyle();
+
+  TFontManager *fontMgr = TFontManager::instance();
+  std::vector<std::wstring> typefaces;
+  bool isBold = false, isItalic = false, hasKerning = false;
+  try {
+    fontMgr->loadFontNames();
+    fontMgr->setFamily(fontName.toStdWString());
+    fontMgr->getAllTypefaces(typefaces);
+    isBold     = fontMgr->isBold(fontName, fontStyle);
+    isItalic   = fontMgr->isItalic(fontName, fontStyle);
+    hasKerning = fontMgr->hasKerning();
+  } catch (TFontCreationError &) {
+    // Do nothing. A default font should load
+  }
+
+  myFont = new QFont(fontName);
+  myFont->setPixelSize(EnvSoftwareCurrentFontSize);
+  myFont->setBold(isBold);
+  myFont->setItalic(isItalic);
+  myFont->setKerning(hasKerning);
+
+  a.setFont(*myFont);
+
+  QAction *action = CommandManager::instance()->getAction("MI_OpenTMessage");
+  if (action)
+    QObject::connect(TMessageRepository::instance(),
+                     SIGNAL(openMessageCenter()), action, SLOT(trigger()));
+
+  QObject::connect(TUndoManager::manager(), SIGNAL(somethingChanged()),
+                   TApp::instance()->getCurrentScene(), SLOT(setDirtyFlag()));
+
+#ifdef _WIN32
+#ifndef x64
+  // On 32-bit architecture, there could be cases in which initialization could
+  // alter the
+  // FPU floating point control word. I've seen this happen when loading some
+  // AVI coded (VFAPI),
+  // where 80-bit internal precision was used instead of the standard 64-bit
+  // (much faster and
+  // sufficient - especially considering that x86 truncates to 64-bit
+  // representation anyway).
+  // IN ANY CASE, revert to the original control word.
+  // In the x64 case these precision changes simply should not take place up to
+  // _controlfp_s
+  // documentation.
+  _controlfp_s(0, fpWord, -1);
+#endif
+#endif
+
+#ifdef _WIN32
+  if (Preferences::instance()->isWinInkEnabled()) {
+    KisTabletSupportWin8 *penFilter = new KisTabletSupportWin8();
+    if (penFilter->init()) {
+      a.installNativeEventFilter(penFilter);
+    } else {
+      delete penFilter;
+    }
+  }
+#endif
 
   a.installEventFilter(TApp::instance());
 
