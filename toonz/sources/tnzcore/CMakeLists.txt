@@ -46,6 +46,7 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tcolorvalue.h
     ../include/tcolumnset.h
     ../include/tpixel.h
+    ../include/tfloatraster.h
     ../include/tpixelcm.h
     ../include/tpixelgr.h
     ../include/tpixelutils.h
@@ -142,6 +143,7 @@ set(SOURCES
     ../common/tcolor/tcolorfunctions.cpp
     ../common/tcolor/tcolorvalue.cpp
     ../common/tcolor/tpixel.cpp
+    ../common/tcolor/tfloatraster.cpp
     ../common/tcolor/tpixelutils.cpp
     ../common/tcolor/tspectrum.cpp
     ../common/tgeometry/tcurves.cpp

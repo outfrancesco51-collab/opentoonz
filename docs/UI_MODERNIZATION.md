@@ -62,3 +62,15 @@ toonz/sources/toonzqt/
 - ModernTimeline appears in at least one Room and can seek frames
 - Docking feels modern and stable
 - Visual consistency across the main panels
+
+## Iteration 2026-12-22 (cells, waveform, float core, Godot)
+
+- ModernTimeline: real TXsheet cells/exposures, selection, horizontal
+  scroll synced ruler/tracks, real audio waveform peaks from
+  `TXshSoundColumn` (honest "no audio data" state, demo/fake data removed).
+- Floating-point core foundation: `tfloatraster.h/.cpp` (`TFloat`
+  conversions/ops/selfCheck in tnzcore); OCIO not integrated.
+- Godot plugin initial phase in `plugins/godot/` (GDScript player for
+  xsheet JSON schema v1, canvas stub, separate GDExtension skeleton).
+- Pre-main Q&A gate added to `docs/QA.md`: current verdict NO-GO for
+  main/master until CI/build evidence exists. Work stays on `ui-modern`.

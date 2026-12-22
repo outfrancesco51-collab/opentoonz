@@ -173,3 +173,118 @@ DrawingLevel, sound/sound-text → Audio, zerary-fx → FX), playhead da
 `TFrameHandle::setFrame()`, refresh su `xsheetSwitched/xsheetChanged`.
 Guard `m_syncing` contro il feedback playhead↔seek. Non ancora: nomi colonna
 reali (oggi "Column N"/"Audio N"), celle, waveform, selezione, scroll.
+
+## Celle + Waveform + Core float + Godot (2026-12-22)
+
+**D: Le celle in ModernTimeline sono reali?**
+Sì. Il pannello legge `TXsheet::getCell(row,col)` per ogni colonna/frame,
+raggruppa esposizioni consecutive con `TXshCell::operator==` (stesso livello +
+stesso frameId) e disegna blocchi con label = nome livello
+(`TXshLevel::getName()`). Click su traccia = selezione + seek, drag = scrub,
+scroll orizzontale sincronizzato ruler/tracce (scrollbar, Shift+wheel, zoom
+Ctrl+wheel ancorato al cursore). Limite: label senza numero frame (API
+`TFrameId` non ancora usata), niente scroll verticale, selezione per indice.
+
+**D: La waveform è vera o placeholder?**
+Vera quando c'è audio: `TXshSoundColumn::getOverallSoundTrack()` →
+`TSoundTrack::getMinMaxPressure()` per frame (campioni mappati
+proporzionalmente, canali L/R fusi, cache per colonna+sampleCount+frameCount).
+Senza dati audio il widget mostra linea tratteggiata + "no audio data": la
+vecchia sinusoide placeholder e le tracce demo sono state rimosse. Limiti:
+canali oltre L/R ignorati; edit audio a parità di sampleCount può servire
+peaks in cache; `getOverallSoundTrack()` gira a ogni sync.
+
+**D: Il floating-point core cosa fa davvero?**
+`TPixelF`/`TRasterFP` esistevano già upstream. Nuovo modulo
+`tfloatraster.h/.cpp` (tnzcore, namespace `TFloat`): conversioni
+8/16-bit ↔ float con clamp+round (NaN→0), conversioni raster con wrap
+rispettato, add/mul/mix/premultiply/unpremultiply/clamp01/luminance,
+`selfCheck()` con roundtrip. **OCIO non è integrato**, nessuna conversione
+color-space, renderer/FX/storage non toccati e niente chiama ancora `TFloat`:
+è la base compilabile, non la pipeline float. Dettagli in `docs/CORE_FLOAT.md`.
+
+**D: Il plugin Godot cosa fa davvero?**
+`plugins/godot/`: addon Godot 4 con `OpenToonzPlayer` GDScript reale che
+carica lo schema JSON v1 (fps/frameCount/colonne/celle), play/seek/loop,
+segnale `frame_changed`, disegno schematico delle celle attive; sample JSON
+valido incluso. `OpenToonzCanvas` è stub dichiarato (`is_stub()=true`).
+GDExtension C++ separata (godot-cpp 4.2, non nel CMake principale): classi
+native minime, **non parsa ancora JSON** e non linka tnzcore. L'exporter
+OpenToonz → JSON non esiste ancora: lo schema v1 è il contratto. Dettagli in
+`plugins/godot/README.md` e `docs/GODOT_PLUGIN.md`.
+
+## Q&A gate pre-main (obbligatorio prima di pushare su main/master)
+
+Regola di Francy (2026-12-22): **prima di pushare su main/master, Q&A
+avanzato**. Questo gate va riletto e aggiornato a ogni tentativo di merge
+`ui-modern → master`. Stato oggi: lavoro solo su `ui-modern`, `master`
+intatto.
+
+**D: Build Windows provata?**
+No. Nessuna build locale MSVC/Qt5 in questa sessione e nessuna CI vista:
+i workflow girano su push a `master` o su PR, e `ui-modern` non ha ancora
+una PR. Rischi specifici Windows: export `DVAPI` da `toonzqt`/`tnzcore`
+(aggiunti su ThemeManager/ModernTimeline/TFloat), narrowing conversions,
+include mancanti (`toonz/txshcell.h`, `tsound.h` assunti per analogia).
+Criterio go: PR draft `ui-modern → master` con job Windows verde, o build
+locale di Francy senza errori.
+
+**D: Build Linux/macOS provata?**
+No, stessa ragione. Rischi: ordine canali pixel (`TNZ_MACHINE_CHANNEL_ORDER_*`
+in `TPixelF`), differenze QSettings/QShortcut, GDExtension non testata su
+nessuna piattaforma. Criterio go: job Linux/macOS verdi in CI sulla PR.
+
+**D: Regressioni UI legacy?**
+Possibili e non misurate: QSS moderno appeso dopo il legacy può appiattire
+widget con sfondo trasparente (canvas/viewer), `font-size:13px` può
+confliggere con le preferenze, menu Customize→Theme aggiunto a tutte le
+Room, pannello ModernTimeline dockato nella Xsheet Room cambia il layout
+salvato. Criterio go: avvio reale, giro delle Room, apertura scena esistente,
+tema Dark/Light/HighContrast, layout ripristinato dopo riavvio.
+
+**D: Tema: cosa può rompersi?**
+Persistenza `QSettings ui/theme` separata da Preferences (migrazione futura),
+override `OPENTOONZ_THEME`, HighContrast non verificato WCAG. Rollback tema:
+cancellare la chiave QSettings o forzare `OPENTOONZ_THEME=dark`.
+
+**D: Timeline celle/waveform: rischi dati?**
+Solo lettura da TXsheet (nessuna scrittura celle), seek via `TFrameHandle`
+con guard anti-feedback. Rischi: performance sync su scene lunghe
+(`getCell` per frame×colonna + `getOverallSoundTrack()` a ogni
+`xsheetChanged`), cache waveform stantia a parità di sampleCount, selezione
+per indice dopo riordino colonne. Criterio go: scena reale con livelli+audio,
+scrub fluido, waveform coerente con l'audio, nessuna modifica alla scena.
+
+**D: Core float: compatibilità e precisioni?**
+Conversioni normalizzate [0,1] con clamp: valori HDR >1 vengono tagliati
+nelle conversioni verso 8/16-bit (per design, documentato); roundtrip
+8-bit esatto, 16-bit campionato in `selfCheck()`. Nessun cambio a formati
+file, renderer o FX: rischio regressione basso finché niente chiama
+`TFloat`, ma proprio per questo il valore è solo fondazionale. Criterio go:
+`selfCheck()` agganciato a un test/CI e almeno un consumatore reale.
+
+**D: Godot: versioni e API?**
+Target Godot 4.2+ (`.gdextension` compatibility 4.2, godot-cpp 4.2).
+GDScript non eseguito in Godot in questa sessione; GDExtension compilata
+solo contro stub, non contro godot-cpp vero né caricata nell'editor.
+Criterio go: addon caricato in Godot 4.x reale, sample JSON riprodotto,
+build GDExtension riuscita su almeno una piattaforma.
+
+**D: Rollback se il merge su master va male?**
+`ui-modern` è un branch: rollback = non mergiare, o revert del merge commit
+su `master`. Nessuna migrazione dati/format: scene e preferenze upstream
+restano leggibili (unica chiave nuova: QSettings `ui/theme`, innocua).
+Il plugin Godot e `TFloat` sono additivi e rimovibili senza toccare il resto.
+
+**Checklist go/no-go per main/master**
+- [ ] PR draft `ui-modern → master` aperta, CI Windows+Linux (+macOS) verde
+- [ ] Build locale o CI senza warning nuovi nei file toccati
+- [ ] Avvio app + giro Room + scena reale con audio: tema, timeline, waveform ok
+- [ ] Nessuna regressione layout/QSS su canvas e viewer
+- [ ] `TFloat::selfCheck()` eseguito in CI o da un consumatore
+- [ ] Addon Godot caricato in Godot 4.x con sample JSON
+- [ ] Questo Q&A aggiornato con gli esiti
+
+**Esito oggi (2026-12-22): NO-GO per main/master.** Motivo: nessuna build e
+nessuna CI viste, Godot non eseguito, `selfCheck()` non agganciato. GO per
+continuare su `ui-modern` e aprire la PR draft che accende la CI.

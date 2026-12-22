@@ -49,6 +49,14 @@ This fork aims to modernize OpenToonz into a next-generation 2D animation platfo
 - [x] Customize → Theme menu (Dark/Light/High Contrast, checkable, synced)
 - [x] ModernTimeline TPanel host in Xsheet Room + TXsheet binding
       (columns/tracks, frame count, bidirectional playhead/seek)
+- [x] ModernTimeline real cells/exposures + selection + horizontal scroll
+- [x] Real audio waveform peaks from TXshSoundColumn (cached, honest empty state)
+- [x] Floating-point core foundation (`TFloat` conversions/ops/selfCheck;
+      OCIO not integrated, no consumers yet)
+- [x] Godot plugin initial phase (`plugins/godot/`: GDScript player for
+      xsheet JSON v1, canvas stub, GDExtension skeleton not in main build)
+- [x] Pre-main Q&A gate in `docs/QA.md` (verdict: NO-GO for main/master
+      until CI/build evidence; work stays on `ui-modern`)
 - [ ] ADS / docking integration
 - [ ] First modern Room layouts
 - [ ] CI signal on ui-modern (open draft PR to master; workflows only run on
