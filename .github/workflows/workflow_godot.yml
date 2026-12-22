@@ -1,0 +1,51 @@
+name: Godot GDExtension
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "plugins/godot/**"
+  pull_request:
+    paths:
+      - "plugins/godot/**"
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux template_release
+            os: ubuntu-22.04
+            build_type: Release
+          - name: Windows template_release
+            os: windows-2022
+            build_type: Release
+          - name: macOS template_release
+            os: macos-14
+            build_type: Release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parser test (pure C++)
+        if: runner.os == 'Linux'
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Iplugins/godot/gdextension/src \
+            plugins/godot/gdextension/tests/test_xsheet_data.cpp \
+            plugins/godot/gdextension/src/xsheet_data.cpp -o /tmp/test_xsheet
+          /tmp/test_xsheet plugins/godot/sample/sample_xsheet.json
+      - name: Configure
+        run: cmake -S plugins/godot/gdextension -B build-godot -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+      - name: Build
+        run: cmake --build build-godot --config ${{ matrix.build_type }} -j 4
+      - name: Check library exists
+        shell: bash
+        run: |
+          ls -la plugins/godot/addons/opentoonz/bin/
+          test -n "$(find plugins/godot/addons/opentoonz/bin -name 'libopentoonz.*' -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opentoonz-godot-${{ matrix.os }}
+          path: plugins/godot/addons/opentoonz/bin/libopentoonz.*
+          if-no-files-found: error
