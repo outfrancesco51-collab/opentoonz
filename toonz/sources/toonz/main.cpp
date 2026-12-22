@@ -25,7 +25,7 @@
 #include "toonzqt/pluginloader.h"
 
 // OpenToonz Next – modern theme system
-#include "toonzqt/theme/thememanager.h"
+#include "theme/thememanager.h"
 
 // TnzStdfx includes
 #include "stdfx/shaderfx.h"
@@ -85,6 +85,8 @@
 #include <QSettings>
 #include <QLibraryInfo>
 #include <QHash>
+#include <QShortcut>
+#include <QKeySequence>
 
 #ifdef _WIN32
 #ifndef x64
@@ -766,9 +768,19 @@ int main(int argc, char *argv[]) {
   QString currentStyle = Preferences::instance()->getCurrentStyleSheet();
   a.setStyleSheet(currentStyle);
 
-  // OpenToonz Next: modern theme overrides the legacy stylesheet after it loads.
-  OTTheme::ThemeManager::instance().setTheme(OTTheme::ThemeId::Dark);
-
+  // OpenToonz Next: modern QSS is appended after the legacy stylesheet
+  // (never replaces it). Theme is persisted (QSettings ui/theme) and can be
+  // overridden with OPENTOONZ_THEME=dark|light|high-contrast.
+  // Ctrl+Shift+T cycles Dark -> Light -> HighContrast at runtime.
+  OTTheme::ThemeManager::instance().setBaseStyleSheet(currentStyle);
+  OTTheme::ThemeManager::instance().setTheme(
+      OTTheme::ThemeManager::persistedTheme());
+  {
+    auto *themeShortcut =
+        new QShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+T")), &w);
+    QObject::connect(themeShortcut, &QShortcut::activated, &w,
+                     []() { OTTheme::ThemeManager::instance().cycleTheme(); });
+  }
 
   // Parse inital stylesheet in ThemeManager
   themeManager.parseCustomPropertiesFromStylesheet(currentStyle);

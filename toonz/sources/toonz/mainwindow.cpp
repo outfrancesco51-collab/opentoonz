@@ -33,6 +33,8 @@
 #include "toonzqt/paletteviewer.h"
 #include "toonzqt/lutcalibrator.h"
 #include "toonzqt/seethroughwindow.h"
+#include "theme/thememanager.h"
+#include <QActionGroup>
 
 // TnzLib includes
 #include "toonz/toonzfolders.h"
@@ -987,6 +989,14 @@ Room *MainWindow::createXsheetRoom() {
   if (xsheetPane) {
     xsheetRoom->addDockWidget(xsheetPane);
     layout->dockItem(xsheetPane);
+  }
+
+  // Modern Timeline (OpenToonz Next), docked under the Xsheet
+  TPanel *modernTimelinePane =
+      TPanelFactory::createPanel(xsheetRoom, "ModernTimeline");
+  if (modernTimelinePane) {
+    xsheetRoom->addDockWidget(modernTimelinePane);
+    layout->dockItem(modernTimelinePane, xsheetPane, Region::bottom);
   }
 
   // FunctionEditor
@@ -2843,6 +2853,49 @@ void MainWindow::defineActions() {
   createMenuWindowsAction(MI_OpenXshView, QT_TR_NOOP("&Xsheet"), "", "xsheet");
   createMenuWindowsAction(MI_OpenTimelineView, QT_TR_NOOP("&Timeline"), "",
                           "timeline");
+  createMenuWindowsAction(MI_OpenModernTimeline, QT_TR_NOOP("&Modern Timeline"),
+                          "", "timeline");
+
+  // Customize > Theme (OpenToonz Next): checkable, exclusive, synced with
+  // OTTheme::ThemeManager (QSettings ui/theme, Ctrl+Shift+T cycles too).
+  {
+    using OTTheme::ThemeId;
+    auto &themeManager       = OTTheme::ThemeManager::instance();
+    QActionGroup *themeGroup = new QActionGroup(this);
+    themeGroup->setExclusive(true);
+    struct ThemeAction {
+      const char *id;
+      const char *name;
+      ThemeId theme;
+    };
+    const ThemeAction themeActions[] = {
+        {MI_ThemeDark, QT_TR_NOOP("&Dark"), ThemeId::Dark},
+        {MI_ThemeLight, QT_TR_NOOP("&Light"), ThemeId::Light},
+        {MI_ThemeHighContrast, QT_TR_NOOP("&High Contrast"),
+         ThemeId::HighContrast}};
+    for (const auto &ta : themeActions) {
+      QAction *act = createToggle(ta.id, ta.name, "",
+                                  themeManager.currentTheme() == ta.theme,
+                                  MenuViewCommandType);
+      act->setActionGroup(themeGroup);
+      const ThemeId theme = ta.theme;
+      connect(act, &QAction::triggered, this, [theme](bool checked) {
+        if (checked) OTTheme::ThemeManager::instance().setTheme(theme);
+      });
+    }
+    connect(&themeManager, &OTTheme::ThemeManager::themeChanged, this,
+            [this](ThemeId theme) {
+              const char *id = theme == ThemeId::Light ? MI_ThemeLight
+                               : theme == ThemeId::HighContrast
+                                   ? MI_ThemeHighContrast
+                                   : MI_ThemeDark;
+              QAction *act   = CommandManager::instance()->getAction(id);
+              if (act && !act->isChecked()) {
+                QSignalBlocker blocker(act);
+                act->setChecked(true);
+              }
+            });
+  }
   createMenuWindowsAction(MI_OpenComboViewer, QT_TR_NOOP("&ComboViewer"), "",
                           "comboviewer");
   createMenuWindowsAction(MI_OpenHistoryPanel, QT_TR_NOOP("&History"), "Ctrl+H",

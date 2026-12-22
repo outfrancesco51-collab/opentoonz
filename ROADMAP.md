@@ -41,9 +41,30 @@ This fork aims to modernize OpenToonz into a next-generation 2D animation platfo
 
 - [x] Branch `ui-modern` created
 - [x] Design system and architecture docs started
-- [ ] ThemeManager implementation
+- [x] ThemeManager implementation (Dark/Light/HighContrast, QSS appended after
+      legacy stylesheet, persisted in QSettings `ui/theme`, Ctrl+Shift+T cycle,
+      `OPENTOONZ_THEME` override) — 2026-12-22
+- [x] ModernTimeline widget compiled in toonzqt (ruler, playhead, seek,
+      Ctrl+Wheel zoom, token colors); not yet hosted in a Room / bound to TXsheet
+- [x] Customize → Theme menu (Dark/Light/High Contrast, checkable, synced)
+- [x] ModernTimeline TPanel host in Xsheet Room + TXsheet binding
+      (columns/tracks, frame count, bidirectional playhead/seek)
+- [x] ModernTimeline real cells/exposures + selection + horizontal scroll
+- [x] Real audio waveform peaks from TXshSoundColumn (cached, honest empty state)
+- [x] Floating-point core foundation (`TFloat` conversions/ops/selfCheck;
+      OCIO not integrated, no consumers yet)
+- [x] Godot plugin initial phase (`plugins/godot/`: GDScript player for
+      xsheet JSON v1, canvas stub, GDExtension skeleton not in main build)
+- [x] Pre-main Q&A gate in `docs/QA.md` (verdict: NO-GO for main/master
+      until CI/build evidence; work stays on `ui-modern`)
 - [ ] ADS / docking integration
 - [ ] First modern Room layouts
+- [x] Draft PR #2 ui-modern -> master opened, Actions enabled, CI triggered
+      2026-12-22 (head a4c2f70): Windows/Linux/clang-format red, macOS runner
+      failure — see docs/RELEASE_1.0.md for run links and gate status
+- [ ] OpenToonz Next 1.0.0 release with Windows installer .exe
+      (docs/RELEASE_1.0.md checklist; release workflow needs manual commit
+      into .github/workflows/, then tag v1.0.0-next)
 
 ## How to Contribute
 

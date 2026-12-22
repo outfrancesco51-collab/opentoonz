@@ -19,15 +19,13 @@
 
 ## Immediate next steps
 
-1. **Integrate ThemeManager into the application**
-   - In `main.cpp`, after `QApplication a(argc, argv);` and after preferences are loaded, call:
-     ```cpp
-     #include "toonzqt/theme/thememanager.h"
-     // ...
-     OTTheme::ThemeManager::instance().setTheme(OTTheme::ThemeId::Dark);
-     // or read from Preferences
-     ```
-   - Add a menu entry: View → Theme → Dark / Light / High Contrast
+1. **ThemeManager integrated (2026-12-22)** ✅
+   - `main.cpp` passes the legacy stylesheet via `setBaseStyleSheet()` and
+     applies the persisted theme (`QSettings ui/theme`, `OPENTOONZ_THEME`
+     override). Modern QSS is appended after legacy, never replaces it.
+   - Runtime switch: `Ctrl+Shift+T` cycles Dark/Light/HighContrast.
+   - Menu entry Customize → Theme → Dark / Light / High Contrast (checkable,
+     exclusive QActionGroup, synced with themeChanged) added 2026-12-22.
 
 2. **Wire ModernTimeline into a Room**
    - Create a new `TPanel` subclass that hosts `OTModern::ModernTimeline`
@@ -60,7 +58,19 @@ toonz/sources/toonzqt/
 
 ## Success criteria for Phase 1 (remaining)
 
-- Theme can be switched at runtime from the menu
+- Theme can be switched at runtime (Ctrl+Shift+T today, menu TODO)
 - ModernTimeline appears in at least one Room and can seek frames
 - Docking feels modern and stable
 - Visual consistency across the main panels
+
+## Iteration 2026-12-22 (cells, waveform, float core, Godot)
+
+- ModernTimeline: real TXsheet cells/exposures, selection, horizontal
+  scroll synced ruler/tracks, real audio waveform peaks from
+  `TXshSoundColumn` (honest "no audio data" state, demo/fake data removed).
+- Floating-point core foundation: `tfloatraster.h/.cpp` (`TFloat`
+  conversions/ops/selfCheck in tnzcore); OCIO not integrated.
+- Godot plugin initial phase in `plugins/godot/` (GDScript player for
+  xsheet JSON schema v1, canvas stub, separate GDExtension skeleton).
+- Pre-main Q&A gate added to `docs/QA.md`: current verdict NO-GO for
+  main/master until CI/build evidence exists. Work stays on `ui-modern`.

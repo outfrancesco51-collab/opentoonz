@@ -1,4 +1,4 @@
-# OpenToonz Next (Fork)
+# OpenToonz Next 1.0.0 (Fork)
 
 > **This is a modernization fork** of the official OpenToonz project.
 > Official upstream: [opentoonz/opentoonz](https://github.com/opentoonz/opentoonz)
@@ -16,7 +16,7 @@ We are rewriting and expanding key parts of OpenToonz:
 See the full plan in **[ROADMAP.md](ROADMAP.md)**.
 
 ### Current focus
-Branch **`ui-modern`** – Design system, ThemeManager, docking and modern Timeline foundation.
+Branch **`ui-modern`** – OpenToonz Next **1.0.0** in preparazione: tema moderno, Modern Timeline con celle/waveform reali, fondazione floating-point core, plugin Godot fase 1. Release Windows con installer `.exe`: vedi [docs/RELEASE_1.0.md](docs/RELEASE_1.0.md). Gate pre-main in [docs/QA.md](docs/QA.md): niente merge/release definitiva finché la CI non è verde.
 
 ## Documentation (this fork)
 
@@ -24,6 +24,8 @@ Branch **`ui-modern`** – Design system, ThemeManager, docking and modern Timel
 - [docs/DESIGN.md](docs/DESIGN.md) – Visual design system & color tokens
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – Technical architecture
 - [docs/UI_MODERNIZATION.md](docs/UI_MODERNIZATION.md) – Detailed UI phase plan
+- [docs/RELEASE_1.0.md](docs/RELEASE_1.0.md) – Release 1.0.0 notes, .exe checklist, CI gate
+- [docs/QA.md](docs/QA.md) – Advanced Q&A and pre-main go/no-go gate
 
 ---
 

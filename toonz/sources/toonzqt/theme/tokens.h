@@ -4,7 +4,8 @@
  * OpenToonz Next – Design tokens
  *
  * Central place for color, spacing and radius values used by the modern UI.
- * These values should be the single source of truth for ThemeManager and QSS generation.
+ * These values should be the single source of truth for ThemeManager and QSS
+ * generation.
  */
 
 #include <QColor>
@@ -12,11 +13,7 @@
 
 namespace OTTheme {
 
-enum class ThemeId {
-  Dark,
-  Light,
-  HighContrast
-};
+enum class ThemeId { Dark, Light, HighContrast };
 
 struct ColorTokens {
   // Backgrounds
@@ -67,13 +64,13 @@ struct SpacingTokens {
 };
 
 struct RadiusTokens {
-  int small  = 4;
-  int medium = 8;
-  int large  = 12;
+  int smallRadius  = 4;
+  int mediumRadius = 8;
+  int largeRadius  = 12;
 };
 
 ColorTokens darkTokens();
 ColorTokens lightTokens();
 ColorTokens highContrastTokens();
 
-} // namespace OTTheme
+}  // namespace OTTheme

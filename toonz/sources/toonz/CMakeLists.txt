@@ -67,6 +67,7 @@ set(MOC_HEADERS
     menubarpopup.h
     meshifypopup.h
     messagepanel.h
+    moderntimelinepanel.h
     ocaio.h
     onionskinmaskgui.h
     outputsettingspopup.h
@@ -252,6 +253,7 @@ set(SOURCES
     filmstrip.cpp
     matchlinecommand.cpp
     messagepanel.cpp
+    moderntimelinepanel.cpp
     tasksviewer.cpp
     testpanel.cpp
     tpanels.cpp
