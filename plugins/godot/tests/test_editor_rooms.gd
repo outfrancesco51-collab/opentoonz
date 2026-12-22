@@ -1,0 +1,41 @@
+## Headless logic test for the Godot editor rooms.
+## Run from a Godot project containing addons/opentoonz + sample_xsheet.json:
+##   godot --headless --script test_editor_rooms.gd
+extends SceneTree
+func _init() -> void:
+    var doc := ToonzXSheetDocument.new()
+    assert(doc.load_file("res://sample_xsheet.json"))
+    assert(doc.frame_count == 48 and doc.columns.size() == 4)
+    # Column A: a_001(12) a_002(12) a_003(24) on 2's over 0..23 -> 12 drawings slots, order kept, last absorbs
+    var placed := doc.apply_step(1, 2, 0, 23)
+    print("apply_step 2s placed=", placed, " cells=", doc.columns[1]["cells"])
+    assert(doc.cell_at(1, 0)["label"] == "a_001")
+    assert(int(doc.cell_at(1, 0)["length"]) == 2)
+    assert(doc.cell_at(1, 2)["label"] == "a_002")
+    doc.insert_frames(0, 4)
+    assert(doc.frame_count == 52)
+    doc.delete_frames(0, 4)
+    assert(doc.frame_count == 48)
+    doc.set_cell(1, 0, "a_new", 3)
+    assert(doc.cell_at(1, 1)["label"] == "a_new")
+    var pal := ToonzPalette.new()
+    assert(pal.save_gpl("user://t.gpl"))
+    var pal2 := ToonzPalette.new()
+    assert(pal2.load_gpl("user://t.gpl") and pal2.styles.size() == pal.styles.size())
+    var g := ToonzFxGraph.default_cel_film()
+    var chain := g.chain_to_output()
+    assert(chain.size() == 5)
+    var p := g.to_shader_params()
+    assert(float(p["grain_amount"]) > 0.0 and float(p["vignette_amount"]) > 0.0)
+    assert(g.save_file("user://fx.json"))
+    var g2 := ToonzFxGraph.new()
+    assert(g2.load_file("user://fx.json") and g2.chain_to_output().size() == 5)
+    var onion := ToonzOnionSkin.new()
+    assert(onion.material != null and onion.material.shader != null)
+    assert(ToonzOnionSkin.neighbour_label(doc, 1, 5, 1) != "")
+    for sh in ["onion_skin", "cel_film_35mm", "cel_digital_fx", "cleanup", "inkpaint_fill"]:
+        var s: Shader = load("res://addons/opentoonz/shaders/%s.gdshader" % sh)
+        assert(s != null, sh)
+        print("shader ok ", sh)
+    print("ALL LOGIC TESTS PASS")
+    quit(0)

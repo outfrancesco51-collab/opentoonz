@@ -154,7 +154,13 @@ plugins/godot/
 │   ├── opentoonz.gdextension
 │   ├── bin/                built native libraries land here
 │   ├── plugin.cfg / plugin.gd
-│   └── opentoonz_player.gd / opentoonz_canvas.gd   GDScript fallback
+│   ├── opentoonz_player.gd / opentoonz_canvas.gd   GDScript fallback
+│   ├── core/               ToonzXSheetDocument, ToonzPalette,
+│   │                       ToonzFxGraph, ToonzOnionSkin (class_name)
+│   ├── editor/             Toonz-XSheet dock+grid, Toonz FX GraphEdit,
+│   │                       Palette / Cleanup / Ink & Paint docks
+│   └── shaders/            onion_skin, cel_film_35mm, cel_digital_fx,
+│                           cleanup, inkpaint_fill (.gdshader)
 ├── sample/sample_xsheet.json
 ├── example/main.tscn + main.gd
 └── gdextension/            native sources + build
@@ -164,3 +170,46 @@ plugins/godot/
     │                       opentoonz_xsheet, opentoonz_player, canvas
     └── tests/test_xsheet_data.cpp
 ```
+
+## Editor rooms inside Godot (Toonz-XSheet / FX / Palette / Cleanup / Ink & Paint)
+
+Enabling the addon adds OpenToonz-style rooms to the Godot editor:
+
+- **Toonz-XSheet** bottom panel (under the animation area): xsheet grid
+  with frame numbers, level columns, exposure cells and hold marks,
+  playhead scrub (synced to the scene's OpenToonzPlayer), selection,
+  **1's / 2's / 3's / 4's** re-timing buttons, insert/delete frame,
+  onion-skin toggle with prev/next range, open/save xsheet JSON v1.
+- **Toonz FX** main-screen tab: FX schematic GraphEdit (Xsheet/Level,
+  Blur, Glow/Bloom, Chromatic Aberration, 35mm Grain+Flicker, Vignette,
+  Halftone/Screentone, Posterize, Color Adjust, Scanline, Output) with
+  parameter sliders, connections, JSON save/load, cel-35mm and digital
+  presets, and "Apply to scene" pushing the chain into a ShaderMaterial.
+- **Toonz Palette** dock: styles with index/name/color, picker editing,
+  import/export JSON and GIMP `.gpl`.
+- **Toonz Cleanup** dock: threshold, despeckle, line thickness, contrast
+  previewing `shaders/cleanup.gdshader`, JSON presets.
+- **Toonz Ink & Paint** dock: Fill/Ink/Eraser/Picker tools, fill
+  tolerance, gap close, line threshold, active palette style (driven by
+  the Palette dock), previewing `shaders/inkpaint_fill.gdshader`.
+
+Shaders (`addons/opentoonz/shaders/`): `onion_skin.gdshader` (red prev /
+green next tinted neighbours), `cel_film_35mm.gdshader` (gate weave,
+flicker, grain, scratches/dust, chromatic aberration, halftone,
+posterize, vignette), `cel_digital_fx.gdshader` (bloom, chromatic
+aberration, scanlines, sharpen, saturation punch), `cleanup.gdshader`,
+`inkpaint_fill.gdshader`. FX shader uniforms match
+`ToonzFxGraph.to_shader_params()`.
+
+GDScript classes exposed via `class_name`: `ToonzXSheetDocument`
+(editable timing: apply_step/insert/delete/set_cell, JSON load/save),
+`ToonzPalette`, `ToonzFxGraph`, `ToonzOnionSkin`, plus the native
+GDExtension classes `OpenToonzPlayer`, `OpenToonzXsheet`,
+`OpenToonzCanvas` and the `*Script` fallbacks.
+
+Honest limits: the editor rooms edit xsheet **timing**, palette data, FX
+graph parameters and shader previews on textures. They do not render or
+paint OpenToonz `.pli`/`.tlv` levels and do not execute `.tnz` FX nodes;
+production cleanup/ink&paint/FX rendering stays in OpenToonz. Verified
+2026-12-22 with Godot 4.2.2 headless: editor loads the plugin/docks,
+all shaders compile, document/palette/FX logic tests pass.

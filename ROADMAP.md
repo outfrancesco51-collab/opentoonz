@@ -62,6 +62,17 @@ This fork aims to modernize OpenToonz into a next-generation 2D animation platfo
       CMake + SConstruct (godot-cpp 4.2), example scene; GDScript
       fallback kept as *Script classes. Not yet: level rendering,
       prebuilt binaries in repo, Godot editor smoke test
+- [x] Godot editor rooms 2026-12-22: Toonz-XSheet bottom panel (grid,
+      playhead, 1's/2's/3's/4's re-timing, insert/delete frame, onion
+      skin), Toonz FX main-screen tab (GraphEdit schematic, cel 35mm +
+      digital presets, apply-to-scene ShaderMaterial), Palette dock
+      (JSON/.gpl), Cleanup and Ink & Paint docks with preview shaders
+      (onion_skin, cel_film_35mm, cel_digital_fx, cleanup,
+      inkpaint_fill); GDScript classes ToonzXSheetDocument /
+      ToonzPalette / ToonzFxGraph / ToonzOnionSkin. Verified with Godot
+      4.2.2 headless (plugin/docks load, shaders compile, logic tests).
+      Not yet: .pli/.tlv rendering or painting in Godot, .tnz FX
+      execution, prebuilt native binaries
 - [x] Pre-main Q&A gate in `docs/QA.md` (verdict: NO-GO for main/master
       until CI/build evidence; work stays on `ui-modern`)
 - [ ] ADS / docking integration
