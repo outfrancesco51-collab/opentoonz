@@ -288,3 +288,5 @@ Il plugin Godot e `TFloat` sono additivi e rimovibili senza toccare il resto.
 **Esito oggi (2026-12-22): NO-GO per main/master.** Motivo: nessuna build e
 nessuna CI viste, Godot non eseguito, `selfCheck()` non agganciato. GO per
 continuare su `ui-modern` e aprire la PR draft che accende la CI.
+
+**Nota CI trigger (2026-12-22):** PR draft #2 aperta prima dell'abilitazione di GitHub Actions sul fork, quindi 0 check run. Questo commit minimo su `ui-modern` serve solo a generare un nuovo evento `pull_request` e accendere la CI; non cambia codice. Esito gate invariato finché le run non finiscono verdi.
