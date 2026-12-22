@@ -1,0 +1,23 @@
+{
+  "description": "Cel animation photographed on 35mm around 1990: gate weave, chromatic aberration, halation, cel shadow, exposure flicker, film grain, vignette, warm print-stock cast.",
+  "label": "1990 Cel Camera (35mm)",
+  "name": "cel_camera_1990",
+  "passes": [
+    {
+      "shader": "fx/shaders/cel_35mm_1990.frag",
+      "uniforms": {
+        "u_chromatic": 1.2,
+        "u_flicker": 0.02,
+        "u_gate_weave": 0.6,
+        "u_grain_size": 1.6,
+        "u_grain_strength": 0.045,
+        "u_halation_radius": 6.0,
+        "u_halation_strength": 0.35,
+        "u_shadow_offset": 5.0,
+        "u_shadow_strength": 0.3,
+        "u_vignette": 0.35,
+        "u_warmth": 0.04
+      }
+    }
+  ]
+}

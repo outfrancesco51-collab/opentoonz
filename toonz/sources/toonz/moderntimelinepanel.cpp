@@ -14,6 +14,8 @@
 #include "toonz/txsheethandle.h"
 #include "modern_timeline/moderntimeline.h"
 
+#include <QSizePolicy>
+
 namespace {
 
 // Level name of a cell, or empty when the cell has no level. (The frame id
@@ -136,7 +138,15 @@ OTModern::WaveformPeaks readColumnWaveform(
 ModernTimelinePanel::ModernTimelinePanel(QWidget *parent) : TPanel(parent) {
   m_timeline = new OTModern::ModernTimeline(this);
   setWidget(m_timeline);
-  resize(700, 260);
+  // Dock contract: the panel minimum must cover the timeline minimum
+  // (ruler + 3 tracks + horizontal scrollbar) plus the dock title bar.
+  // It used to be 160px against a 180px timeline, so the bottom of the
+  // timeline was cut off when the dock shrank.
+  constexpr int kDockTitleHeight = 28;
+  setMinimumSize(360,
+                 OTModern::ModernTimeline::kMinimumHeight + kDockTitleHeight);
+  setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+  resize(720, OTModern::ModernTimeline::kPreferredHeight + kDockTitleHeight);
 
   TApp *app = TApp::instance();
   connect(app->getCurrentFrame(), &TFrameHandle::frameSwitched, this,
@@ -239,7 +249,7 @@ public:
     ModernTimelinePanel *panel = new ModernTimelinePanel(parent);
     panel->setObjectName(getPanelType());
     panel->setWindowTitle(QObject::tr("Modern Timeline"));
-    panel->setMinimumSize(320, 160);
+    panel->setMinimumSize(360, OTModern::ModernTimeline::kMinimumHeight + 28);
     return panel;
   }
   void initialize(TPanel *panel) override { Q_UNUSED(panel); }

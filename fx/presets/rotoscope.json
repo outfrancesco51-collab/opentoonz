@@ -1,0 +1,23 @@
+{
+  "description": "Posterized flat areas, Sobel ink edges, per-frame line boil and paper grain over extracted reference frames. Extract frames first: python3 tools/extract_frames.py input.mp4 --out frames/ --fps 12",
+  "extract_frames": {
+    "format": "png",
+    "fps": 12,
+    "note": "12 fps = animating on twos, the classic rotoscope cadence."
+  },
+  "label": "Rotoscoping (traced reference)",
+  "name": "rotoscope",
+  "passes": [
+    {
+      "shader": "fx/shaders/rotoscope.frag",
+      "uniforms": {
+        "u_edge_strength": 0.85,
+        "u_edge_width": 1.5,
+        "u_levels": 5.0,
+        "u_line_boil": 0.6,
+        "u_paper_grain": 0.03,
+        "u_saturation": 1.05
+      }
+    }
+  ]
+}

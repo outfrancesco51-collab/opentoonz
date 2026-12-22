@@ -1,0 +1,21 @@
+{
+  "api_version": "1.0",
+  "author": "OpenToonz Next contributors",
+  "dependencies": [],
+  "description": "Example package: cel-shadow FX, 1990 cel palette, hello action.",
+  "entry": "plugin.py",
+  "license": "BSD-3-Clause",
+  "name": "hello_fx",
+  "permissions": [],
+  "sandbox": {
+    "network": false,
+    "timeout_seconds": 10
+  },
+  "type": "mixed",
+  "version": "0.1.0",
+  "checksums": {
+    "README.md": "23b6aa7e625fe6e7e3daca16a0a506d5895491c45cd4b5ecd98e605c84e3560b",
+    "plugin.py": "67ec8d58c9b328c8e443969831411abd0f42fc7fffc8dc4589697751c6f7f066",
+    "shaders/cel_shadow.frag": "2768ae6eea49cc7a173482e91e16417b29521dcfe4205aa9b13507947da716ec"
+  }
+}

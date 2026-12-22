@@ -52,6 +52,22 @@ struct ColorTokens {
   QColor audioWave;
   QColor keyframe;
   QColor selected;
+
+  // Timeline / Xsheet (Tahoma2D-inspired: flat surfaces, one accent).
+  // Kept separate from the generic surfaces so the grid, cells and
+  // playhead stay readable in both the light and the dark theme.
+  QColor timelineBg;         // track area background
+  QColor timelineTrackAlt;   // alternating track row
+  QColor timelineHeaderBg;   // ruler + track label column
+  QColor timelineGrid;       // minor frame grid lines
+  QColor timelineGridMajor;  // major frame grid lines
+  QColor timelineCell;       // exposure cell fill
+  QColor timelineCellBorder;
+  QColor timelineCellText;
+  QColor playhead;           // == accent, named for the paint code
+  QColor xsheetBg;           // xsheet grid background
+  QColor xsheetHeaderBg;     // xsheet column/row headers
+  QColor xsheetGrid;         // xsheet cell grid lines
 };
 
 struct SpacingTokens {
@@ -63,10 +79,11 @@ struct SpacingTokens {
   int xxl = 32;
 };
 
+// Flat Tahoma2D-like surfaces: barely-there rounding, no pill shapes.
 struct RadiusTokens {
-  int smallRadius  = 4;
-  int mediumRadius = 8;
-  int largeRadius  = 12;
+  int smallRadius  = 3;
+  int mediumRadius = 4;
+  int largeRadius  = 6;
 };
 
 ColorTokens darkTokens();

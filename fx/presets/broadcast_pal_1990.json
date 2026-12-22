@@ -1,0 +1,16 @@
+{
+  "description": "Composite-video PAL as seen on a 1990 European TV: chroma bleed, Hanover bars, scanlines, 576i interlace shimmer. Apply after cel_camera_1990 for a telecined-to-broadcast chain.",
+  "label": "1990 Broadcast PAL",
+  "name": "broadcast_pal_1990",
+  "passes": [
+    {
+      "shader": "fx/shaders/broadcast_pal.frag",
+      "uniforms": {
+        "u_chroma_bleed": 2.0,
+        "u_hanover": 0.06,
+        "u_saturation": 1.04,
+        "u_scanlines": 0.16
+      }
+    }
+  ]
+}

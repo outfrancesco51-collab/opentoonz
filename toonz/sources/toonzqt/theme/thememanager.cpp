@@ -6,80 +6,126 @@
 
 namespace OTTheme {
 
+// Tahoma2D-inspired themes: flat neutral-grey surfaces, hairline borders,
+// ONE accent (blue) used for selection, focus and the playhead. Semantic
+// colours stay muted so the accent is the only saturated signal in the UI.
 ColorTokens darkTokens() {
   ColorTokens t;
-  t.bgDeep     = QColor("#0f1115");
-  t.bgBase     = QColor("#161a21");
-  t.bgElevated = QColor("#1e2430");
-  t.bgHover    = QColor("#272e3d");
-  t.bgActive   = QColor("#323b4f");
+  t.bgDeep     = QColor("#262626");
+  t.bgBase     = QColor("#2e2e2e");
+  t.bgElevated = QColor("#3a3a3a");
+  t.bgHover    = QColor("#454545");
+  t.bgActive   = QColor("#505050");
 
-  t.surface  = QColor("#1a1f2b");
-  t.surface2 = QColor("#222836");
+  t.surface  = QColor("#333333");
+  t.surface2 = QColor("#3d3d3d");
 
-  t.border       = QColor("#2e3648");
-  t.borderStrong = QColor("#3d4660");
+  t.border       = QColor("#1c1c1c");
+  t.borderStrong = QColor("#5c5c5c");
 
-  t.textPrimary   = QColor("#e8ecf4");
-  t.textSecondary = QColor("#a8b0c4");
-  t.textDisabled  = QColor("#6b7388");
-  t.textInverse   = QColor("#0f1115");
+  t.textPrimary   = QColor("#f0f0f0");
+  t.textSecondary = QColor("#c4c4c4");
+  t.textDisabled  = QColor("#8a8a8a");
+  t.textInverse   = QColor("#0d1b24");  // on accent fills
 
-  t.accent      = QColor("#3ecf8e");
-  t.accentHover = QColor("#4ae09d");
-  t.accentMuted = QColor("#2a9d6a");
+  t.accent      = QColor("#4da3d8");
+  t.accentHover = QColor("#6db6e4");
+  t.accentMuted = QColor("#2f6f99");
 
-  t.success = QColor("#3ecf8e");
-  t.warning = QColor("#f0b429");
-  t.error   = QColor("#f07178");
-  t.info    = QColor("#5c9fd6");
+  t.success = t.accent;
+  t.warning = QColor("#d8a24d");
+  t.error   = QColor("#d86a6a");
+  t.info    = t.accent;
 
-  t.audioWave = QColor("#5c9fd6");
-  t.keyframe  = QColor("#f0b429");
-  t.selected  = QColor(62, 207, 142, 51);
+  t.audioWave = QColor("#9fc6de");
+  t.keyframe  = t.accent;
+  t.selected  = QColor(77, 163, 216, 72);
+
+  t.timelineBg         = QColor("#2b2b2b");
+  t.timelineTrackAlt   = QColor("#313131");
+  t.timelineHeaderBg   = QColor("#3a3a3a");
+  t.timelineGrid       = QColor("#454545");
+  t.timelineGridMajor  = QColor("#5c5c5c");
+  t.timelineCell       = QColor("#4a5a66");
+  t.timelineCellBorder = QColor("#7d97a8");
+  t.timelineCellText   = QColor("#ffffff");
+  t.playhead           = t.accent;
+  t.xsheetBg           = QColor("#2b2b2b");
+  t.xsheetHeaderBg     = QColor("#3a3a3a");
+  t.xsheetGrid         = QColor("#4d4d4d");
   return t;
 }
 
 ColorTokens lightTokens() {
   ColorTokens t;
-  t.bgDeep     = QColor("#f4f5f7");
-  t.bgBase     = QColor("#ffffff");
-  t.bgElevated = QColor("#ffffff");
-  t.bgHover    = QColor("#eef0f4");
-  t.bgActive   = QColor("#e2e6ee");
+  t.bgDeep     = QColor("#dcdcdc");
+  t.bgBase     = QColor("#e8e8e8");
+  t.bgElevated = QColor("#f4f4f4");
+  t.bgHover    = QColor("#d4d4d4");
+  t.bgActive   = QColor("#c2c2c2");
 
-  t.surface  = QColor("#ffffff");
-  t.surface2 = QColor("#f7f8fa");
+  t.surface  = QColor("#eeeeee");
+  t.surface2 = QColor("#f7f7f7");
 
-  t.border       = QColor("#d0d5e0");
-  t.borderStrong = QColor("#b0b8cc");
+  t.border       = QColor("#b8b8b8");
+  t.borderStrong = QColor("#8f8f8f");
 
-  t.textPrimary   = QColor("#1a1f2b");
-  t.textSecondary = QColor("#5a6478");
-  t.textDisabled  = QColor("#9aa3b5");
+  t.textPrimary   = QColor("#1e1e1e");
+  t.textSecondary = QColor("#4d4d4d");
+  t.textDisabled  = QColor("#7a7a7a");
   t.textInverse   = QColor("#ffffff");
 
-  t.accent      = QColor("#2a9d6a");
-  t.accentHover = QColor("#3ecf8e");
-  t.accentMuted = QColor("#1e7a52");
+  t.accent      = QColor("#1f6fa8");
+  t.accentHover = QColor("#2a84c4");
+  t.accentMuted = QColor("#185a89");
 
-  t.success = QColor("#2a9d6a");
-  t.warning = QColor("#d4940a");
-  t.error   = QColor("#d64550");
-  t.info    = QColor("#3a7bbf");
+  t.success = t.accent;
+  t.warning = QColor("#9a6a14");
+  t.error   = QColor("#b03a3a");
+  t.info    = t.accent;
 
-  t.audioWave = QColor("#3a7bbf");
-  t.keyframe  = QColor("#d4940a");
-  t.selected  = QColor(42, 157, 106, 40);
+  t.audioWave = QColor("#2a6b96");
+  t.keyframe  = t.accent;
+  t.selected  = QColor(31, 111, 168, 56);
+
+  t.timelineBg         = QColor("#f2f2f2");
+  t.timelineTrackAlt   = QColor("#e6e6e6");
+  t.timelineHeaderBg   = QColor("#dcdcdc");
+  t.timelineGrid       = QColor("#c9c9c9");
+  t.timelineGridMajor  = QColor("#a6a6a6");
+  t.timelineCell       = QColor("#b9d2e4");
+  t.timelineCellBorder = QColor("#5b87a6");
+  t.timelineCellText   = QColor("#16303f");
+  t.playhead           = t.accent;
+  t.xsheetBg           = QColor("#f7f7f7");
+  t.xsheetHeaderBg     = QColor("#dcdcdc");
+  t.xsheetGrid         = QColor("#c2c2c2");
   return t;
 }
 
 ColorTokens highContrastTokens() {
-  ColorTokens t   = darkTokens();
-  t.textPrimary   = QColor("#ffffff");
-  t.textSecondary = QColor("#d0d5e0");
-  t.border        = QColor("#6b7388");
-  t.accent        = QColor("#5dffb0");
+  ColorTokens t        = darkTokens();
+  t.bgDeep             = QColor("#000000");
+  t.bgBase             = QColor("#101010");
+  t.surface            = QColor("#181818");
+  t.textPrimary        = QColor("#ffffff");
+  t.textSecondary      = QColor("#e8e8e8");
+  t.border             = QColor("#9a9a9a");
+  t.borderStrong       = QColor("#ffffff");
+  t.accent             = QColor("#66ccff");
+  t.playhead           = t.accent;
+  t.keyframe           = t.accent;
+  t.timelineBg         = QColor("#101010");
+  t.timelineTrackAlt   = QColor("#1e1e1e");
+  t.timelineHeaderBg   = QColor("#262626");
+  t.timelineGrid       = QColor("#6a6a6a");
+  t.timelineGridMajor  = QColor("#bdbdbd");
+  t.timelineCell       = QColor("#1f4d66");
+  t.timelineCellBorder = QColor("#66ccff");
+  t.timelineCellText   = QColor("#ffffff");
+  t.xsheetBg           = QColor("#101010");
+  t.xsheetHeaderBg     = QColor("#262626");
+  t.xsheetGrid         = QColor("#8a8a8a");
   return t;
 }
 
@@ -204,7 +250,7 @@ QDockWidget {
 }
 QDockWidget::title {
   background-color: %7;
-  padding: 6px 10px;
+  padding: 4px 8px;
   border-bottom: 1px solid %6;
   text-align: left;
 }
@@ -310,10 +356,9 @@ QTabBar::tab {
   color: %16;
   border: 1px solid %6;
   border-bottom: none;
-  padding: 7px 16px;
-  margin-right: 2px;
-  border-top-left-radius: 6px;
-  border-top-right-radius: 6px;
+  padding: 5px 14px;
+  margin-right: 1px;
+  border-radius: 0;
 }
 QTabBar::tab:selected {
   background-color: %5;
@@ -327,12 +372,12 @@ QTabBar::tab:hover:!selected {
 /* ---------- Scrollbars ---------- */
 QScrollBar:vertical {
   background: %5;
-  width: 10px;
+  width: 12px;
   margin: 0;
 }
 QScrollBar::handle:vertical {
   background: %11;
-  border-radius: 5px;
+  border-radius: 2px;
   min-height: 30px;
 }
 QScrollBar::handle:vertical:hover {
@@ -343,11 +388,11 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
 }
 QScrollBar:horizontal {
   background: %5;
-  height: 10px;
+  height: 12px;
 }
 QScrollBar::handle:horizontal {
   background: %11;
-  border-radius: 5px;
+  border-radius: 2px;
   min-width: 30px;
 }
 QScrollBar::handle:horizontal:hover {
@@ -433,17 +478,36 @@ QToolTip {
   border-radius: 4px;
 }
 
-/* ---------- Timeline specific classes (ModernTimeline) ---------- */
-#ModernTimeline {
-  background-color: %4;
+/* ---------- Timeline / Xsheet (ModernTimeline panel) ---------- */
+/* The dock and the widget used to share the object name "ModernTimeline";
+   the widget is now "ModernTimelineWidget", both names are styled so a
+   saved layout from an older build still looks right. */
+QDockWidget#ModernTimeline {
+  background-color: %19;
+}
+#ModernTimeline, #ModernTimelineWidget, #ModernTimelineTracks {
+  background-color: %19;
+  color: %2;
 }
 #ModernTimelineHeader {
-  background-color: %5;
+  background-color: %20;
   border-bottom: 1px solid %6;
 }
 #ModernTimelineTrack {
-  background-color: %5;
-  border-bottom: 1px solid %6;
+  background-color: %19;
+  border-bottom: 1px solid %21;
+}
+#ModernTimelineScrollArea {
+  background-color: %19;
+  border: none;
+}
+#ModernTimelineScrollArea > QWidget > QWidget {
+  background-color: %19;
+}
+#ModernTimelineScrollBar {
+  background-color: %20;
+  min-height: 14px;
+  max-height: 14px;
 }
 #ModernTimelineAudioWave {
   color: %17;
@@ -456,6 +520,22 @@ QToolTip {
 }
 #ModernTimelineSelection {
   background-color: %3;
+}
+/* Xsheet grid: flat header, hairline grid, accent selection. */
+#Xsheet, #XsheetWidget, QTableView#XsheetView {
+  background-color: %22;
+  alternate-background-color: %19;
+  gridline-color: %23;
+  selection-background-color: %3;
+  selection-color: %2;
+}
+QHeaderView#XsheetHeader::section {
+  background-color: %24;
+  color: %2;
+  border: none;
+  border-right: 1px solid %23;
+  border-bottom: 1px solid %23;
+  padding: 4px 6px;
 }
 
 /* ---------- Room tabs (future) ---------- */
@@ -489,7 +569,13 @@ QToolTip {
       .arg(c.accentHover.name())              // %15
       .arg(c.textSecondary.name())            // %16
       .arg(c.audioWave.name())                // %17
-      .arg(c.keyframe.name());                // %18
+      .arg(c.keyframe.name())                 // %18
+      .arg(c.timelineBg.name())               // %19
+      .arg(c.timelineHeaderBg.name())         // %20
+      .arg(c.timelineGrid.name())             // %21
+      .arg(c.xsheetBg.name())                 // %22
+      .arg(c.xsheetGrid.name())               // %23
+      .arg(c.xsheetHeaderBg.name());          // %24
 }
 
 }  // namespace OTTheme

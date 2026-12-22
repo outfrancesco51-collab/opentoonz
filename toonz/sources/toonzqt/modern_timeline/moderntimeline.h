@@ -30,6 +30,8 @@
 #define DVAPI DV_IMPORT_API
 #endif
 
+class QEvent;
+class QScrollArea;
 class QScrollBar;
 class QVBoxLayout;
 
@@ -96,6 +98,21 @@ public:
   void setSelection(int track, int frame);
 
   static constexpr int kHeaderWidth = 120;  // label column, shared ruler/track
+  // Layout contract (the dock must never squeeze these away: the panel
+  // minimum height is derived from kMinimumHeight, see
+  // moderntimelinepanel.cpp). Tracks beyond the visible area scroll
+  // vertically instead of being clipped at the bottom of the dock.
+  static constexpr int kRulerHeight     = 30;
+  static constexpr int kTrackHeight     = 30;
+  static constexpr int kAudioTrackHeight = 52;
+  static constexpr int kScrollBarHeight = 14;
+  static constexpr int kMinVisibleTracks = 3;
+  static constexpr int kMinimumHeight =
+      kRulerHeight + kMinVisibleTracks * kTrackHeight + kScrollBarHeight;
+  static constexpr int kPreferredHeight = 272;
+
+  QSize sizeHint() const override;
+  QSize minimumSizeHint() const override;
 
 signals:
   void currentFrameChanged(int frame);
@@ -111,9 +128,14 @@ signals:
 protected:
   void resizeEvent(QResizeEvent *event) override;
   void wheelEvent(QWheelEvent *event) override;
+  // Ctrl+wheel zoom / Shift+wheel horizontal scroll must win over the
+  // vertical track scroll area; plain vertical wheel is left to it.
+  bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
   int maxScrollOffset() const;
+  void updateTracksMinimumHeight();
+  bool handleWheel(QWheelEvent *event);  // true when consumed
   void updateScrollBar();
   void applySelectionToTracks();
   void selectAndSeek(int track, int frame);
@@ -131,6 +153,7 @@ private:
 
   QVBoxLayout *m_mainLayout   = nullptr;
   TimelineRuler *m_ruler      = nullptr;
+  QScrollArea *m_tracksScroll = nullptr;
   QWidget *m_tracksContainer  = nullptr;
   QVBoxLayout *m_tracksLayout = nullptr;
   QScrollBar *m_scrollBar     = nullptr;
@@ -185,6 +208,7 @@ public:
   void setCurrentFrame(int frame);
   void setScrollOffset(int offsetPx);
   void setSelection(bool trackSelected, int selectedFrame);
+  void setAlternateRow(bool alternate);  // zebra row, set by the host
 
   void setCells(const QVector<TimelineCell> &cells);
   const QVector<TimelineCell> &cells() const { return m_cells; }
@@ -219,6 +243,7 @@ private:
   int m_currentFrame  = 0;
   int m_scrollOffset  = 0;
   bool m_selected     = false;
+  bool m_alternate    = false;
   int m_selectedFrame = 0;
 
   QVector<TimelineCell> m_cells;

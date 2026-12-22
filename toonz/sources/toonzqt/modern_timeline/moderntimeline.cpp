@@ -1,9 +1,12 @@
 #include "moderntimeline.h"
 
+#include <QEvent>
 #include <QFontMetrics>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QScrollArea>
 #include <QScrollBar>
+#include <QSizePolicy>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 #include <QtMath>
@@ -39,28 +42,50 @@ int frameAtContentX(int x, double zoom, int scrollOffset) {
 // ---------------------------------------------------------------
 
 ModernTimeline::ModernTimeline(QWidget *parent) : QWidget(parent) {
-  setObjectName("ModernTimeline");
-  setMinimumHeight(180);
+  // Distinct from the dock panel's object name ("ModernTimeline").
+  setObjectName("ModernTimelineWidget");
+  // Never below ruler + 3 tracks + horizontal scrollbar: below this the
+  // bottom of the timeline (last tracks, scrollbar) was cut off.
+  setMinimumHeight(kMinimumHeight);
+  setMinimumWidth(kHeaderWidth + 160);
+  setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
   m_mainLayout = new QVBoxLayout(this);
   m_mainLayout->setContentsMargins(0, 0, 0, 0);
   m_mainLayout->setSpacing(0);
 
   m_ruler = new TimelineRuler(this);
-  m_ruler->setFixedHeight(28);
+  m_ruler->setFixedHeight(kRulerHeight);
+  m_ruler->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   m_mainLayout->addWidget(m_ruler);
 
+  // Tracks scroll vertically when they do not fit the dock height
+  // instead of overflowing/clipping below it.
   m_tracksContainer = new QWidget(this);
   m_tracksContainer->setObjectName("ModernTimelineTracks");
   m_tracksLayout = new QVBoxLayout(m_tracksContainer);
   m_tracksLayout->setContentsMargins(0, 0, 0, 0);
   m_tracksLayout->setSpacing(0);
   m_tracksLayout->addStretch(1);
-  m_mainLayout->addWidget(m_tracksContainer, 1);
+
+  m_tracksScroll = new QScrollArea(this);
+  m_tracksScroll->setObjectName("ModernTimelineScrollArea");
+  m_tracksScroll->setWidget(m_tracksContainer);
+  m_tracksScroll->setWidgetResizable(true);
+  m_tracksScroll->setFrameShape(QFrame::NoFrame);
+  m_tracksScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  m_tracksScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+  m_tracksScroll->setMinimumHeight(kMinVisibleTracks * kTrackHeight);
+  m_tracksScroll->setSizePolicy(QSizePolicy::Expanding,
+                                QSizePolicy::Expanding);
+  m_tracksScroll->viewport()->installEventFilter(this);
+  m_mainLayout->addWidget(m_tracksScroll, 1);
 
   m_scrollBar = new QScrollBar(Qt::Horizontal, this);
   m_scrollBar->setObjectName("ModernTimelineScrollBar");
   m_scrollBar->setAccessibleName(tr("Timeline horizontal scroll"));
+  m_scrollBar->setFixedHeight(kScrollBarHeight);
+  m_scrollBar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   m_mainLayout->addWidget(m_scrollBar);
   connect(m_scrollBar, &QScrollBar::valueChanged, this,
           [this](int value) { setScrollOffset(value); });
@@ -88,6 +113,22 @@ ModernTimeline::ModernTimeline(QWidget *parent) : QWidget(parent) {
 }
 
 ModernTimeline::~ModernTimeline() = default;
+
+QSize ModernTimeline::sizeHint() const {
+  return QSize(720, kPreferredHeight);
+}
+
+QSize ModernTimeline::minimumSizeHint() const {
+  return QSize(kHeaderWidth + 160, kMinimumHeight);
+}
+
+void ModernTimeline::updateTracksMinimumHeight() {
+  int total = 0;
+  for (const auto *t : m_tracks) total += t->height();
+  // widgetResizable grows the container to the viewport; this minimum is
+  // what makes the vertical scrollbar appear instead of clipping rows.
+  m_tracksContainer->setMinimumHeight(total);
+}
 
 void ModernTimeline::setFrameCount(int count) {
   if (count < 1) count = 1;
@@ -119,6 +160,7 @@ int ModernTimeline::addTrack(TrackType type, const QString &name) {
   track->setCurrentFrame(m_currentFrame);
   track->setScrollOffset(m_scrollOffset);
   const int index = m_tracks.size();
+  track->setAlternateRow(index % 2 == 1);
   track->setSelection(index == m_selectedTrack, m_selectedFrame);
   m_tracks.append(track);
   // Insert before the trailing stretch.
@@ -145,6 +187,7 @@ int ModernTimeline::addTrack(TrackType type, const QString &name) {
   connect(track, &TimelineTrack::released, this,
           [this]() { m_scrubbing = false; });
 
+  updateTracksMinimumHeight();
   emit trackAdded(index);
   return index;
 }
@@ -156,6 +199,7 @@ void ModernTimeline::clearTracks() {
     t->deleteLater();
   }
   m_tracks.clear();
+  updateTracksMinimumHeight();
   m_scrubbing = false;
   if (m_selectedTrack != -1) {
     m_selectedTrack = -1;
@@ -277,12 +321,26 @@ void ModernTimeline::resizeEvent(QResizeEvent *e) {
   updateScrollBar();
 }
 
+bool ModernTimeline::eventFilter(QObject *watched, QEvent *event) {
+  if (watched == m_tracksScroll->viewport() &&
+      event->type() == QEvent::Wheel) {
+    // Zoom / horizontal scroll win; plain vertical wheel falls through
+    // to the scroll area so the track list scrolls.
+    if (handleWheel(static_cast<QWheelEvent *>(event))) return true;
+  }
+  return QWidget::eventFilter(watched, event);
+}
+
 void ModernTimeline::wheelEvent(QWheelEvent *e) {
+  if (!handleWheel(e)) QWidget::wheelEvent(e);
+}
+
+bool ModernTimeline::handleWheel(QWheelEvent *e) {
   const int deltaX = e->angleDelta().x();
   const int deltaY = e->angleDelta().y();
 
   if (e->modifiers() & Qt::ControlModifier) {
-    if (deltaY == 0) return;
+    if (deltaY == 0) return false;
     // Anchor the zoom at the frame under the cursor (content area only).
     const int cursorX    = e->pos().x();
     const bool inContent = cursorX >= kHeaderWidth;
@@ -292,7 +350,7 @@ void ModernTimeline::wheelEvent(QWheelEvent *e) {
     if (inContent)
       setScrollOffset(qRound(anchorFrame * m_zoom - (cursorX - kHeaderWidth)));
     e->accept();
-    return;
+    return true;
   }
 
   // Horizontal wheel, or Shift+wheel: scroll sideways.
@@ -307,10 +365,10 @@ void ModernTimeline::wheelEvent(QWheelEvent *e) {
               : qRound(delta * 48.0 / 120.0);
       setScrollOffset(m_scrollOffset - px);
       e->accept();
-      return;
+      return true;
     }
   }
-  QWidget::wheelEvent(e);
+  return false;
 }
 
 // ---------------------------------------------------------------
@@ -376,7 +434,7 @@ void TimelineRuler::paintEvent(QPaintEvent *) {
   const auto &c     = OTTheme::ThemeManager::instance().colors();
   const int headerW = ModernTimeline::kHeaderWidth;
 
-  p.fillRect(rect(), c.bgElevated);
+  p.fillRect(rect(), c.timelineHeaderBg);
 
   // Ticks + labels, clipped to the content area so they slide under the header.
   p.save();
@@ -386,23 +444,30 @@ void TimelineRuler::paintEvent(QPaintEvent *) {
        m_frameCount - 1, qCeil((m_scrollOffset + width() - headerW) / m_zoom));
   const int minorStep = niceStep(m_zoom, 6.0);
   const int majorStep = niceStep(m_zoom, 56.0);
-  p.setPen(c.textSecondary);
   for (int f = (firstFrame / minorStep) * minorStep; f <= lastFrame;
        f += minorStep) {
     if (f < 0) continue;
     const int x = headerW + qRound(f * m_zoom) - m_scrollOffset;
     if (f % majorStep == 0) {
-      p.drawLine(x, height() - 14, x, height() - 2);
-      p.drawText(x + 3, height() - 16, QString::number(f));
+      p.setPen(c.timelineGridMajor);
+      p.drawLine(x, height() - 12, x, height() - 1);
+      p.setPen(c.textPrimary);
+      p.drawText(x + 3, height() - 15, QString::number(f));
     } else {
-      p.drawLine(x, height() - 8, x, height() - 2);
+      p.setPen(c.timelineGrid);
+      p.drawLine(x, height() - 7, x, height() - 1);
     }
   }
 
-  // Playhead.
+  // Playhead: accent line + grab handle, readable on both themes.
   const int px = headerW + qRound(m_currentFrame * m_zoom) - m_scrollOffset;
-  p.setPen(QPen(c.accent, 2));
+  p.setPen(QPen(c.playhead, 2));
   p.drawLine(px, 0, px, height());
+  p.setPen(Qt::NoPen);
+  p.setBrush(c.playhead);
+  const QPoint handle[3] = {QPoint(px - 6, 0), QPoint(px + 6, 0),
+                            QPoint(px, 9)};
+  p.drawPolygon(handle, 3);
   p.restore();
 
   p.setPen(c.border);
@@ -418,7 +483,8 @@ TimelineTrack::TimelineTrack(TrackType type, const QString &name,
                              QWidget *parent)
     : QWidget(parent), m_type(type), m_name(name) {
   setObjectName("ModernTimelineTrack");
-  setFixedHeight(type == TrackType::Audio ? 48 : 28);
+  setFixedHeight(type == TrackType::Audio ? ModernTimeline::kAudioTrackHeight
+                                          : ModernTimeline::kTrackHeight);
   setCursor(Qt::CrossCursor);
 }
 
@@ -439,6 +505,12 @@ void TimelineTrack::setCurrentFrame(int frame) {
 
 void TimelineTrack::setScrollOffset(int offsetPx) {
   m_scrollOffset = offsetPx;
+  update();
+}
+
+void TimelineTrack::setAlternateRow(bool alternate) {
+  if (m_alternate == alternate) return;
+  m_alternate = alternate;
   update();
 }
 
@@ -493,9 +565,7 @@ void TimelineTrack::mouseReleaseEvent(QMouseEvent *e) {
 
 void TimelineTrack::paintGrid(QPainter &p) const {
   const auto &c = OTTheme::ThemeManager::instance().colors();
-  QColor grid   = c.border;
-  grid.setAlpha(90);
-  p.setPen(grid);
+  p.setPen(c.timelineGrid);
   const int headerW    = ModernTimeline::kHeaderWidth;
   const int firstFrame = qMax(0, qFloor(m_scrollOffset / m_zoom));
   const int lastFrame =
@@ -520,9 +590,9 @@ void TimelineTrack::paintCells(QPainter &p) const {
     const bool isSelectedCell = m_selected &&
                                 m_selectedFrame >= cell.startFrame &&
                                 m_selectedFrame < cell.startFrame + cell.length;
-    QRect rect(x1 + 1, 4, qMax(1, x2 - x1 - 2), height() - 8);
-    p.setBrush(isSelectedCell ? c.bgActive : c.selected);
-    p.setPen(QPen(isSelectedCell ? c.accent : c.borderStrong,
+    QRect rect(x1 + 1, 3, qMax(1, x2 - x1 - 2), height() - 6);
+    p.setBrush(isSelectedCell ? c.accent : c.timelineCell);
+    p.setPen(QPen(isSelectedCell ? c.accent : c.timelineCellBorder,
                   isSelectedCell ? 2 : 1));
     p.drawRoundedRect(rect, 2, 2);
 
@@ -531,7 +601,7 @@ void TimelineTrack::paintCells(QPainter &p) const {
       const QString text =
           fm.elidedText(cell.label, Qt::ElideRight, rect.width() - 8);
       if (!text.isEmpty()) {
-        p.setPen(c.textPrimary);
+        p.setPen(isSelectedCell ? c.textInverse : c.timelineCellText);
         p.drawText(rect.adjusted(4, 0, -4, 0), Qt::AlignVCenter | Qt::AlignLeft,
                    text);
       }
@@ -606,7 +676,7 @@ void TimelineTrack::paintEvent(QPaintEvent *) {
   const auto &c     = OTTheme::ThemeManager::instance().colors();
   const int headerW = ModernTimeline::kHeaderWidth;
 
-  p.fillRect(rect(), c.bgBase);
+  p.fillRect(rect(), m_alternate ? c.timelineTrackAlt : c.timelineBg);
 
   // Content, clipped so cells/waveform slide under the label header.
   p.save();
@@ -621,15 +691,18 @@ void TimelineTrack::paintEvent(QPaintEvent *) {
     p.fillRect(sx, 0, qMax(1, qRound(m_zoom)), height(), c.selected);
   }
 
-  // Playhead across the track.
+  // Playhead across the track (halo first so it survives cell fills).
   const int px = frameToX(m_currentFrame);
-  p.setPen(QPen(c.accent, 2));
+  p.setPen(QPen(c.timelineBg, 4));
+  p.drawLine(px, 0, px, height());
+  p.setPen(QPen(c.playhead, 2));
   p.drawLine(px, 0, px, height());
   p.restore();
 
   // Label header (drawn last, above scrolled content).
-  p.fillRect(0, 0, headerW, height(), m_selected ? c.bgActive : c.bgElevated);
-  if (m_selected) p.fillRect(0, 0, 3, height(), c.accent);
+  p.fillRect(0, 0, headerW, height(),
+             m_selected ? c.bgActive : c.timelineHeaderBg);
+  if (m_selected) p.fillRect(0, 0, 4, height(), c.accent);
   p.setPen(c.textPrimary);
   const QFontMetrics fm(font());
   p.drawText(QRect(8, 0, headerW - 12, height()),
