@@ -558,6 +558,7 @@ QMenuBar *StackedMenuBar::createCleanupMenuBar() {
   addMenuItem(windowsMenu, MI_OpenComboViewer);
   addMenuItem(windowsMenu, MI_OpenXshView);
   addMenuItem(windowsMenu, MI_OpenTimelineView);
+  addMenuItem(windowsMenu, MI_OpenModernTimeline);
   windowsMenu->addSeparator();
   QMenu *otherWindowsMenu = windowsMenu->addMenu(tr("Other Windows"));
   {
@@ -594,6 +595,12 @@ QMenuBar *StackedMenuBar::createCleanupMenuBar() {
     addMenuItem(viewPartsMenu, MI_CenterCutGuide);
     addMenuItem(viewPartsMenu, MI_ViewBBox);
     addMenuItem(viewPartsMenu, MI_ViewColorcard);
+  }
+  QMenu *themeMenu = customizeMenu->addMenu(tr("Theme"));
+  {
+    addMenuItem(themeMenu, MI_ThemeDark);
+    addMenuItem(themeMenu, MI_ThemeLight);
+    addMenuItem(themeMenu, MI_ThemeHighContrast);
   }
   customizeMenu->addSeparator();
   addMenuItem(customizeMenu, MI_DockingCheck);
@@ -735,6 +742,7 @@ QMenuBar *StackedMenuBar::createPltEditMenuBar() {
   addMenuItem(windowsMenu, MI_OpenComboViewer);
   addMenuItem(windowsMenu, MI_OpenXshView);
   addMenuItem(windowsMenu, MI_OpenTimelineView);
+  addMenuItem(windowsMenu, MI_OpenModernTimeline);
   windowsMenu->addSeparator();
   QMenu *otherWindowsMenu = windowsMenu->addMenu(tr("Other Windows"));
   {
@@ -766,6 +774,12 @@ QMenuBar *StackedMenuBar::createPltEditMenuBar() {
     addMenuItem(viewPartsMenu, MI_SafeArea);
     addMenuItem(viewPartsMenu, MI_CenterCutGuide);
     addMenuItem(viewPartsMenu, MI_ViewColorcard);
+  }
+  QMenu *themeMenu = customizeMenu->addMenu(tr("Theme"));
+  {
+    addMenuItem(themeMenu, MI_ThemeDark);
+    addMenuItem(themeMenu, MI_ThemeLight);
+    addMenuItem(themeMenu, MI_ThemeHighContrast);
   }
   customizeMenu->addSeparator();
   addMenuItem(customizeMenu, MI_DockingCheck);
@@ -913,6 +927,7 @@ QMenuBar *StackedMenuBar::createInknPaintMenuBar() {
   addMenuItem(windowsMenu, MI_OpenComboViewer);
   addMenuItem(windowsMenu, MI_OpenXshView);
   addMenuItem(windowsMenu, MI_OpenTimelineView);
+  addMenuItem(windowsMenu, MI_OpenModernTimeline);
   addMenuItem(windowsMenu, MI_OpenColorModel);
   addMenuItem(windowsMenu, MI_OpenFileBrowser);
   addMenuItem(windowsMenu, MI_OpenPreproductionBoard);
@@ -948,6 +963,12 @@ QMenuBar *StackedMenuBar::createInknPaintMenuBar() {
     addMenuItem(viewPartsMenu, MI_SafeArea);
     addMenuItem(viewPartsMenu, MI_CenterCutGuide);
     addMenuItem(viewPartsMenu, MI_ViewColorcard);
+  }
+  QMenu *themeMenu = customizeMenu->addMenu(tr("Theme"));
+  {
+    addMenuItem(themeMenu, MI_ThemeDark);
+    addMenuItem(themeMenu, MI_ThemeLight);
+    addMenuItem(themeMenu, MI_ThemeHighContrast);
   }
   customizeMenu->addSeparator();
   addMenuItem(customizeMenu, MI_DockingCheck);
@@ -1105,6 +1126,7 @@ QMenuBar *StackedMenuBar::createXsheetMenuBar() {
   addMenuItem(windowsMenu, MI_OpenLevelView);
   addMenuItem(windowsMenu, MI_OpenXshView);
   addMenuItem(windowsMenu, MI_OpenTimelineView);
+  addMenuItem(windowsMenu, MI_OpenModernTimeline);
   windowsMenu->addSeparator();
   QMenu *otherWindowsMenu = windowsMenu->addMenu(tr("Other Windows"));
   {
@@ -1138,6 +1160,12 @@ QMenuBar *StackedMenuBar::createXsheetMenuBar() {
     addMenuItem(viewPartsMenu, MI_CenterCutGuide);
     addMenuItem(viewPartsMenu, MI_ViewBBox);
     addMenuItem(viewPartsMenu, MI_ViewColorcard);
+  }
+  QMenu *themeMenu = customizeMenu->addMenu(tr("Theme"));
+  {
+    addMenuItem(themeMenu, MI_ThemeDark);
+    addMenuItem(themeMenu, MI_ThemeLight);
+    addMenuItem(themeMenu, MI_ThemeHighContrast);
   }
   customizeMenu->addSeparator();
   addMenuItem(customizeMenu, MI_DockingCheck);
@@ -1589,6 +1617,7 @@ QMenuBar *StackedMenuBar::createFullMenuBar() {
   windowsMenu->addSeparator();
   addMenuItem(windowsMenu, MI_OpenXshView);
   addMenuItem(windowsMenu, MI_OpenTimelineView);
+  addMenuItem(windowsMenu, MI_OpenModernTimeline);
   addMenuItem(windowsMenu, MI_OpenFunctionEditor);
   addMenuItem(windowsMenu, MI_OpenSchematic);
   addMenuItem(windowsMenu, MI_FxParamEditor);
@@ -1618,6 +1647,15 @@ QMenuBar *StackedMenuBar::createFullMenuBar() {
   addMenuItem(windowsMenu, MI_MaximizePanel);
   addMenuItem(windowsMenu, MI_FullScreenWindow);
   addMenuItem(windowsMenu, MI_SeeThroughWindow);
+
+  // Menu' CUSTOMIZE (OpenToonz Next theme)
+  QMenu *customizeMenu = addMenu(tr("Customize"), fullMenuBar);
+  QMenu *themeMenu     = customizeMenu->addMenu(tr("Theme"));
+  {
+    addMenuItem(themeMenu, MI_ThemeDark);
+    addMenuItem(themeMenu, MI_ThemeLight);
+    addMenuItem(themeMenu, MI_ThemeHighContrast);
+  }
 
   // Menu' HELP
   QMenu *helpMenu = addMenu(tr("Help"), fullMenuBar);

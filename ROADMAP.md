@@ -46,8 +46,9 @@ This fork aims to modernize OpenToonz into a next-generation 2D animation platfo
       `OPENTOONZ_THEME` override) — 2026-12-22
 - [x] ModernTimeline widget compiled in toonzqt (ruler, playhead, seek,
       Ctrl+Wheel zoom, token colors); not yet hosted in a Room / bound to TXsheet
-- [ ] View → Theme menu entry
-- [ ] ModernTimeline TPanel host + TXsheet binding
+- [x] Customize → Theme menu (Dark/Light/High Contrast, checkable, synced)
+- [x] ModernTimeline TPanel host in Xsheet Room + TXsheet binding
+      (columns/tracks, frame count, bidirectional playhead/seek)
 - [ ] ADS / docking integration
 - [ ] First modern Room layouts
 - [ ] CI signal on ui-modern (open draft PR to master; workflows only run on

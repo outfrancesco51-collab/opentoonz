@@ -24,7 +24,8 @@
      applies the persisted theme (`QSettings ui/theme`, `OPENTOONZ_THEME`
      override). Modern QSS is appended after legacy, never replaces it.
    - Runtime switch: `Ctrl+Shift+T` cycles Dark/Light/HighContrast.
-   - Still TODO: menu entry View → Theme → Dark / Light / High Contrast.
+   - Menu entry Customize → Theme → Dark / Light / High Contrast (checkable,
+     exclusive QActionGroup, synced with themeChanged) added 2026-12-22.
 
 2. **Wire ModernTimeline into a Room**
    - Create a new `TPanel` subclass that hosts `OTModern::ModernTimeline`

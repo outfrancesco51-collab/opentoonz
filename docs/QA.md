@@ -135,8 +135,9 @@ PR o il build locale di Francy.
 - HighContrast oggi è Dark con testo/bordi/accento rafforzati, non un tema
   accessibilità completo (mancano focus ring dedicati e contrasto verificato
   WCAG sulle coppie token).
-- ModernTimeline: niente scroll orizzontale, selezione, drag tracce, binding
-  dati. Non usarla come editor finché non è collegata a `TXsheet`.
+- ModernTimeline: niente scroll orizzontale, selezione, drag tracce, celle o
+  waveform reali. Binding attuale: colonne/tracce, frame count, playhead e
+  seek bidirezionale con `TXsheet`/`TFrameHandle`.
 - Float32/OCIO, audio DSP e plugin Godot sono documenti di roadmap
   (`docs/CORE_FLOAT.md`, `docs/AUDIO_TIMELINE.md`, `docs/GODOT_PLUGIN.md`),
   non codice attivo.
@@ -144,7 +145,31 @@ PR o il build locale di Francy.
 ## Prossimi step (in ordine)
 
 1. PR draft `ui-modern → master` per accendere la CI Windows e leggere i log.
-2. Voce di menu View → Theme (Dark/Light/HighContrast, checkable).
-3. `TPanel` host per ModernTimeline in una Room, binding frame corrente.
-4. Binding `TXsheet`: colonne reali, seek bidirezionale, waveform audio vera.
-5. Valutazione docking (ADS vs KDDockWidgets) con adapter e flag di fallback.
+2. Celle reali in ModernTimeline (livelli/cell column), waveform audio vera,
+   scroll orizzontale e selezione.
+3. Valutazione docking (ADS vs KDDockWidgets) con adapter e flag di fallback.
+
+## Menu Theme + Room Timeline (2026-12-22)
+
+**D: Dove si cambia tema dal menu?**
+Customize → Theme → Dark / Light / High Contrast, in tutte le Room menubar
+(Cleanup, PltEdit, Ink&Paint, Xsheet, Full). Le azioni sono `CommandManager`
+(`MI_ThemeDark/Light/HighContrast`, tipo `MenuViewCommandType`), checkable ed
+esclusive (`QActionGroup`); la selezione chiama `ThemeManager::setTheme()`
+(persistenza `QSettings ui/theme`) e `themeChanged` risincronizza la spunta
+quando il tema cambia con Ctrl+Shift+T.
+
+**D: Dove vive ModernTimeline?**
+`ModernTimelinePanel` (`toonz/sources/toonz/moderntimelinepanel.*`), registrata
+in `TPanelFactory` come `"ModernTimeline"`, dockata sotto la Xsheet nella
+Xsheet Room e apribile da Windows → Modern Timeline
+(`MI_OpenModernTimeline` + `OpenFloatingPanel`, pattern upstream).
+
+**D: Cosa è collegato davvero a TXsheet?**
+Adapter in `syncFromXsheet()`: `getFrameCount()`, una traccia per colonna
+(`getColumnCount()/getColumn(i)`, tipo da `TXshColumn::ColumnType`: level →
+DrawingLevel, sound/sound-text → Audio, zerary-fx → FX), playhead da
+`TFrameHandle::frameSwitched`, seek dal click sulla timeline verso
+`TFrameHandle::setFrame()`, refresh su `xsheetSwitched/xsheetChanged`.
+Guard `m_syncing` contro il feedback playhead↔seek. Non ancora: nomi colonna
+reali (oggi "Column N"/"Audio N"), celle, waveform, selezione, scroll.
