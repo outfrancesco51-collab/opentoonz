@@ -8,74 +8,74 @@ namespace OTTheme {
 
 ColorTokens darkTokens() {
   ColorTokens t;
-  t.bgDeep        = QColor("#0f1115");
-  t.bgBase        = QColor("#161a21");
-  t.bgElevated    = QColor("#1e2430");
-  t.bgHover       = QColor("#272e3d");
-  t.bgActive      = QColor("#323b4f");
+  t.bgDeep     = QColor("#0f1115");
+  t.bgBase     = QColor("#161a21");
+  t.bgElevated = QColor("#1e2430");
+  t.bgHover    = QColor("#272e3d");
+  t.bgActive   = QColor("#323b4f");
 
-  t.surface       = QColor("#1a1f2b");
-  t.surface2      = QColor("#222836");
+  t.surface  = QColor("#1a1f2b");
+  t.surface2 = QColor("#222836");
 
-  t.border        = QColor("#2e3648");
-  t.borderStrong  = QColor("#3d4660");
+  t.border       = QColor("#2e3648");
+  t.borderStrong = QColor("#3d4660");
 
   t.textPrimary   = QColor("#e8ecf4");
   t.textSecondary = QColor("#a8b0c4");
   t.textDisabled  = QColor("#6b7388");
   t.textInverse   = QColor("#0f1115");
 
-  t.accent        = QColor("#3ecf8e");
-  t.accentHover   = QColor("#4ae09d");
-  t.accentMuted   = QColor("#2a9d6a");
+  t.accent      = QColor("#3ecf8e");
+  t.accentHover = QColor("#4ae09d");
+  t.accentMuted = QColor("#2a9d6a");
 
-  t.success       = QColor("#3ecf8e");
-  t.warning       = QColor("#f0b429");
-  t.error         = QColor("#f07178");
-  t.info          = QColor("#5c9fd6");
+  t.success = QColor("#3ecf8e");
+  t.warning = QColor("#f0b429");
+  t.error   = QColor("#f07178");
+  t.info    = QColor("#5c9fd6");
 
-  t.audioWave     = QColor("#5c9fd6");
-  t.keyframe      = QColor("#f0b429");
-  t.selected      = QColor(62, 207, 142, 51);
+  t.audioWave = QColor("#5c9fd6");
+  t.keyframe  = QColor("#f0b429");
+  t.selected  = QColor(62, 207, 142, 51);
   return t;
 }
 
 ColorTokens lightTokens() {
   ColorTokens t;
-  t.bgDeep        = QColor("#f4f5f7");
-  t.bgBase        = QColor("#ffffff");
-  t.bgElevated    = QColor("#ffffff");
-  t.bgHover       = QColor("#eef0f4");
-  t.bgActive      = QColor("#e2e6ee");
+  t.bgDeep     = QColor("#f4f5f7");
+  t.bgBase     = QColor("#ffffff");
+  t.bgElevated = QColor("#ffffff");
+  t.bgHover    = QColor("#eef0f4");
+  t.bgActive   = QColor("#e2e6ee");
 
-  t.surface       = QColor("#ffffff");
-  t.surface2      = QColor("#f7f8fa");
+  t.surface  = QColor("#ffffff");
+  t.surface2 = QColor("#f7f8fa");
 
-  t.border        = QColor("#d0d5e0");
-  t.borderStrong  = QColor("#b0b8cc");
+  t.border       = QColor("#d0d5e0");
+  t.borderStrong = QColor("#b0b8cc");
 
   t.textPrimary   = QColor("#1a1f2b");
   t.textSecondary = QColor("#5a6478");
   t.textDisabled  = QColor("#9aa3b5");
   t.textInverse   = QColor("#ffffff");
 
-  t.accent        = QColor("#2a9d6a");
-  t.accentHover   = QColor("#3ecf8e");
-  t.accentMuted   = QColor("#1e7a52");
+  t.accent      = QColor("#2a9d6a");
+  t.accentHover = QColor("#3ecf8e");
+  t.accentMuted = QColor("#1e7a52");
 
-  t.success       = QColor("#2a9d6a");
-  t.warning       = QColor("#d4940a");
-  t.error         = QColor("#d64550");
-  t.info          = QColor("#3a7bbf");
+  t.success = QColor("#2a9d6a");
+  t.warning = QColor("#d4940a");
+  t.error   = QColor("#d64550");
+  t.info    = QColor("#3a7bbf");
 
-  t.audioWave     = QColor("#3a7bbf");
-  t.keyframe      = QColor("#d4940a");
-  t.selected      = QColor(42, 157, 106, 40);
+  t.audioWave = QColor("#3a7bbf");
+  t.keyframe  = QColor("#d4940a");
+  t.selected  = QColor(42, 157, 106, 40);
   return t;
 }
 
 ColorTokens highContrastTokens() {
-  ColorTokens t = darkTokens();
+  ColorTokens t   = darkTokens();
   t.textPrimary   = QColor("#ffffff");
   t.textSecondary = QColor("#d0d5e0");
   t.border        = QColor("#6b7388");
@@ -472,24 +472,24 @@ QToolTip {
   border-bottom: 2px solid %13;
 }
   )")
-  .arg(c.bgBase.name())          // %1
-  .arg(c.textPrimary.name())     // %2
-  .arg(c.selected.name(QColor::HexArgb)) // %3
-  .arg(c.bgDeep.name())          // %4
-  .arg(c.surface.name())         // %5
-  .arg(c.border.name())          // %6
-  .arg(c.bgElevated.name())      // %7
-  .arg(r.smallRadius)                  // %8
-  .arg(c.bgHover.name())         // %9
-  .arg(c.bgActive.name())        // %10
-  .arg(c.borderStrong.name())    // %11
-  .arg(c.textDisabled.name())    // %12
-  .arg(c.accent.name())          // %13
-  .arg(c.textInverse.name())     // %14
-  .arg(c.accentHover.name())     // %15
-  .arg(c.textSecondary.name())   // %16
-  .arg(c.audioWave.name())       // %17
-  .arg(c.keyframe.name());       // %18
+      .arg(c.bgBase.name())                   // %1
+      .arg(c.textPrimary.name())              // %2
+      .arg(c.selected.name(QColor::HexArgb))  // %3
+      .arg(c.bgDeep.name())                   // %4
+      .arg(c.surface.name())                  // %5
+      .arg(c.border.name())                   // %6
+      .arg(c.bgElevated.name())               // %7
+      .arg(r.smallRadius)                     // %8
+      .arg(c.bgHover.name())                  // %9
+      .arg(c.bgActive.name())                 // %10
+      .arg(c.borderStrong.name())             // %11
+      .arg(c.textDisabled.name())             // %12
+      .arg(c.accent.name())                   // %13
+      .arg(c.textInverse.name())              // %14
+      .arg(c.accentHover.name())              // %15
+      .arg(c.textSecondary.name())            // %16
+      .arg(c.audioWave.name())                // %17
+      .arg(c.keyframe.name());                // %18
 }
 
 }  // namespace OTTheme

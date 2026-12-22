@@ -58,7 +58,7 @@ signals:
 
 private:
   explicit ThemeManager(QObject *parent = nullptr);
-  ThemeManager(const ThemeManager &) = delete;
+  ThemeManager(const ThemeManager &)            = delete;
   ThemeManager &operator=(const ThemeManager &) = delete;
 
   void loadTokens(ThemeId id);

@@ -88,13 +88,13 @@ bool forEachPixelPair(const TRasterFP &dst, const TRasterFP &src, Op op) {
   return true;
 }
 
-bool near(float a, float b, float eps = 1e-6f) {
+bool nearlyEqual(float a, float b, float eps = 1e-6f) {
   return std::fabs(a - b) <= eps;
 }
 
 bool nearPixel(const TPixelF &a, const TPixelF &b, float eps = 1e-6f) {
-  return near(a.r, b.r, eps) && near(a.g, b.g, eps) && near(a.b, b.b, eps) &&
-         near(a.m, b.m, eps);
+  return nearlyEqual(a.r, b.r, eps) && nearlyEqual(a.g, b.g, eps) &&
+         nearlyEqual(a.b, b.b, eps) && nearlyEqual(a.m, b.m, eps);
 }
 
 }  // namespace
@@ -266,8 +266,8 @@ bool selfCheck() {
   if (!nearPixel(clamp01(TPixelF(2.f, -0.5f, 0.5f, 1.5f)),
                  TPixelF(1.f, 0.f, 0.5f, 1.f)))
     return false;
-  if (!near(luminance(TPixelF(1.f, 1.f, 1.f, 1.f)), 1.f)) return false;
-  if (!near(luminance(TPixelF(0.f, 0.f, 0.f, 1.f)), 0.f)) return false;
+  if (!nearlyEqual(luminance(TPixelF(1.f, 1.f, 1.f, 1.f)), 1.f)) return false;
+  if (!nearlyEqual(luminance(TPixelF(0.f, 0.f, 0.f, 1.f)), 0.f)) return false;
 
   // Premultiply / unpremultiply, including the m == 0 guard.
   if (!nearPixel(premultiply(a), TPixelF(0.1f, 0.2f, 0.3f, 0.5f))) return false;
