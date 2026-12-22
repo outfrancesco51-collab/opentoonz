@@ -1,18 +1,28 @@
-name: Release Windows (OpenToonz Next 1.0.0 installer)
+name: Windows Build
 
-# Manual commit required: place in .github/workflows/workflow_release_windows.yml
-# Builds like workflow_windows.yml, then packages an Inno Setup installer
-# OpenToonzNext-Setup-1.0.0.exe and, on tag v1.0.0-next*, publishes a
-# GitHub Release with that asset. workflow_dispatch only uploads the artifact.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: ${{ github.head_ref != '' }}
 
 on:
-  workflow_dispatch:
   push:
-    tags:
-      - 'v1.0.0-next*'
-
-permissions:
-  contents: write
+    branches:
+      - master  # Specify branches where the workflow should run
+    paths:
+      - '**/*'                                    # Include all files in the repository
+      - '!appveyor.yml'                           # Ignore changes in AppVeyor
+      - '!README.md'                              # Exclude README
+      - '!doc/**'                                 # Exclude documentation
+      - '!**/.github/**'                          # Exclude everything in .github folder
+      - '.github/workflows/workflow_windows.yml'  # Include Windows workflow file
+  pull_request:
+    paths:
+      - '**/*'
+      - '!appveyor.yml'
+      - '!README.md'
+      - '!doc/**'
+      - '!**/.github/**'
+      - '.github/workflows/workflow_windows.yml'
 
 jobs:
   Windows:
@@ -148,57 +158,5 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: OpenToonzNext-windows-${{ github.sha }}
+          name: Opentoonz-${{ runner.os }}-${{ github.sha }}
           path: artifact
-
-      # Inno Setup installer (.exe) from the packaged Opentoonz folder
-      - name: Build Inno Setup installer
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if (-not (Test-Path 'artifact\Opentoonz.exe')) { throw 'artifact\Opentoonz.exe missing: build/package failed' }
-          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          if (-not (Test-Path $iscc)) { throw 'ISCC.exe not found after install' }
-          @"
-          [Setup]
-          AppId={{7E3A9C41-5B2D-4F6A-9C1E-2D8B4A6F0E57}
-          AppName=OpenToonz Next
-          AppVersion=1.0.0
-          DefaultDirName={autopf}\OpenToonz Next
-          DefaultGroupName=OpenToonz Next
-          OutputDir=installer
-          OutputBaseFilename=OpenToonzNext-Setup-1.0.0
-          Compression=lzma2
-          SolidCompression=yes
-          ArchitecturesAllowed=x64compatible
-          ArchitecturesInstallIn64BitMode=x64compatible
-          [Files]
-          Source: "artifact\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
-          [Icons]
-          Name: "{group}\OpenToonz Next"; Filename: "{app}\Opentoonz.exe"
-          Name: "{autodesktop}\OpenToonz Next"; Filename: "{app}\Opentoonz.exe"; Tasks: desktopicon
-          [Tasks]
-          Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
-          [Run]
-          Filename: "{app}\Opentoonz.exe"; Description: "Launch OpenToonz Next"; Flags: nowait postinstall skipifsilent
-          "@ | Set-Content -Encoding ASCII installer.iss
-          & $iscc installer.iss
-          if (-not (Test-Path 'installer\OpenToonzNext-Setup-1.0.0.exe')) { throw 'installer exe not produced' }
-          Get-Item 'installer\OpenToonzNext-Setup-1.0.0.exe' | Format-List Name,Length
-
-      - name: Upload installer artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: OpenToonzNext-Setup-1.0.0
-          path: installer/OpenToonzNext-Setup-1.0.0.exe
-          if-no-files-found: error
-
-      - name: Publish GitHub Release (tag only)
-        if: startsWith(github.ref, 'refs/tags/v1.0.0-next')
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          gh release create $env:GITHUB_REF_NAME installer/OpenToonzNext-Setup-1.0.0.exe --title "OpenToonz Next 1.0.0" --notes-file docs/RELEASE_1.0.md --verify-tag
