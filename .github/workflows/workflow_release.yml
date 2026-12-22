@@ -130,7 +130,7 @@ jobs:
           "%QT_PATH%\bin\windeployqt.exe" Opentoonz\Opentoonz.exe --opengl
           
           del /Q Opentoonz\*.pdb  REM Remove .pdb files
-          del /Q Opentoonz\vc_redist.x64.exe REM Remove vc_redist.x64.exe file
+          REM Keep vc_redist.x64.exe: installer runs it (runtime VC++ may be missing)
           
           REM Create portablestuff directory and copy stuff folder
           mkdir Opentoonz\portablestuff
@@ -160,30 +160,9 @@ jobs:
           $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           if (-not (Test-Path $iscc)) { throw 'ISCC.exe not found after install' }
-          @"
-          [Setup]
-          AppId={{7E3A9C41-5B2D-4F6A-9C1E-2D8B4A6F0E57}
-          AppName=OpenToonz Next
-          AppVersion=1.0.0
-          DefaultDirName={autopf}\OpenToonz Next
-          DefaultGroupName=OpenToonz Next
-          OutputDir=installer
-          OutputBaseFilename=OpenToonzNext-Setup-1.0.0
-          Compression=lzma2
-          SolidCompression=yes
-          ArchitecturesAllowed=x64compatible
-          ArchitecturesInstallIn64BitMode=x64compatible
-          [Files]
-          Source: "artifact\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
-          [Icons]
-          Name: "{group}\OpenToonz Next"; Filename: "{app}\Opentoonz.exe"
-          Name: "{autodesktop}\OpenToonz Next"; Filename: "{app}\Opentoonz.exe"; Tasks: desktopicon
-          [Tasks]
-          Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
-          [Run]
-          Filename: "{app}\Opentoonz.exe"; Description: "Launch OpenToonz Next"; Flags: nowait postinstall skipifsilent
-          "@ | Set-Content -Encoding ASCII installer.iss
-          & $iscc installer.iss
+          & powershell -ExecutionPolicy Bypass -File packaging\windows\verify-package.ps1 -PackageDir artifact -SmokeSeconds 20
+          if ($LASTEXITCODE -ne 0) { throw 'package verification/smoke launch failed' }
+          & $iscc /DSourceDir="$PWD\artifact" packaging\windows\OpenToonzNext.iss
           if (-not (Test-Path 'installer\OpenToonzNext-Setup-1.0.0.exe')) { throw 'installer exe not produced' }
           Get-Item 'installer\OpenToonzNext-Setup-1.0.0.exe' | Format-List Name,Length
 
