@@ -310,3 +310,19 @@ né GitHub Release.
 **Esito gate: NO-GO release 1.0.0 definitiva e NO-GO merge master** finché
 Windows+Linux+clang-format non sono verdi e l'installer `.exe` non è
 generato e smoke-testato.
+
+## Aggiornamento gate: Windows CI verde, GO merge (2026-12-22)
+
+Head `8d3f491` (fix macro Win32 `near` -> `nearlyEqual`, clang-format theme):
+
+- Windows Build PR run 51100404503: **Success** 21m30s, artifact
+  `Opentoonz-Windows-...` 73.6 MB.
+- Linux Build PR run 51100404701: **Success** 22m22s, artifact clang/gcc.
+- clang-format PR run 51100404328: **Success** 27s.
+- macOS: runner arm64 non acquisito in precedenza, limite infrastruttura,
+  non evidenza di errore codice; da riverificare post-merge.
+
+**Esito gate: GO merge PR #2 su master** su autorizzazione esplicita di
+Francy (2026-12-22). Restano aperti, fuori dal gate merge: smoke test app/
+installer su Windows reale, Godot caricato in editor, `TFloat::selfCheck()`
+agganciato a CI/consumatore, release installer 1.0.0.
