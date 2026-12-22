@@ -10,8 +10,8 @@
 
 namespace godot {
 
-class OpenToonzCanvasNative : public Node2D {
-  GDCLASS(OpenToonzCanvasNative, Node2D)
+class OpenToonzCanvas : public Node2D {
+  GDCLASS(OpenToonzCanvas, Node2D)
 
 protected:
   static void _bind_methods();
@@ -21,8 +21,8 @@ private:
   double checker_size = 32.0;
 
 public:
-  OpenToonzCanvasNative() = default;
-  ~OpenToonzCanvasNative() override = default;
+  OpenToonzCanvas() = default;
+  ~OpenToonzCanvas() override = default;
 
   void _draw() override;
 

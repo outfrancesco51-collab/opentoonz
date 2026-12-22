@@ -1,4 +1,4 @@
-class_name OpenToonzPlayer
+class_name OpenToonzPlayerScript
 extends Node2D
 ## Plays back OpenToonz xsheet timing data exported as JSON (schema v1).
 ##

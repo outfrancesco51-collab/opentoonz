@@ -341,3 +341,21 @@ packaging/windows/verify-package.ps1 (controllo DLL/Qt/portablestuff +
 smoke launch 20s). Il workflow release corretto va committato manualmente
 in .github/workflows/workflow_release.yml e ri-lanciato; gate release resta
 aperto finché l'installer corretto non si apre su Windows reale.
+
+
+## Godot GDExtension (2026-12-22)
+
+- Native classes registered: `OpenToonzPlayer` (Node2D),
+  `OpenToonzXsheet` (Resource), `OpenToonzCanvas` (placeholder,
+  `is_stub()` true). Entry symbol `opentoonz_library_init`,
+  compatibility_minimum 4.2, libraries declared for Linux/Windows
+  x86_64 debug+release and macOS universal debug+release.
+- JSON schema v1 parsing is native (`xsheet_data.cpp`, pure C++);
+  standalone test `gdextension/tests/test_xsheet_data.cpp` passes
+  against `sample/sample_xsheet.json` (48 frames, 4 columns).
+- Cell drawing: texture when the cell carries `texture`/`path` or
+  `texture_base_path/<label>.png` exists, else labeled placeholder.
+  No OpenToonz level rendering claimed.
+- Remaining verification: per-platform library builds in CI
+  (workflow prepared for manual commit), loading the addon in a real
+  Godot 4.2+ editor, example scene playback.

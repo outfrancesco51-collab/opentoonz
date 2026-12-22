@@ -1,43 +1,61 @@
-# OpenToonz for Godot 4 (initial plugin)
+# OpenToonz for Godot 4 — GDExtension plugin
 
-Use OpenToonz xsheet **timing data** inside Godot 4: play it back, seek,
-and react per frame from GDScript or from a small native GDExtension.
+Play OpenToonz xsheet timing inside Godot 4.2+ with a **native
+GDExtension**: `OpenToonzPlayer` node + `OpenToonzXsheet` resource,
+parsing the JSON schema v1 produced by `tools/godot_export.py`
+(`.tnz` → JSON) in native code.
 
 ## Honest status
 
-What is real today:
+Real today:
 
-- **GDScript addon** (`addons/opentoonz/`): an `EditorPlugin` registering
-  two node types.
-  - `OpenToonzPlayer` (Node2D): loads xsheet JSON schema v1, plays /
-    pauses / seeks at the exported fps, emits `frame_changed(frame)`,
-    exposes `active_cells()`, and draws a schematic strip of the cells
-    active at the current frame (one row per column).
-  - `OpenToonzCanvas` (Node2D): **stub**. Draws a checkerboard + border
-    only; `is_stub()` returns `true`. No brush engine, no drawing.
-- **Sample data** (`sample/sample_xsheet.json`): valid schema v1 file.
-- **GDExtension sources** (`gdextension/`): minimal godot-cpp classes
-  `OpenToonzPlayerNative` (fps / frame_count / current_frame / loop
-  properties, play/pause/stop/seek, `frame_changed` signal) and
-  `OpenToonzCanvasNative` (checkerboard stub), with CMake build against
-  godot-cpp 4.2. The native player does **not** parse JSON yet.
+- **Native classes** (`gdextension/src/`, godot-cpp 4.2):
+  - `OpenToonzXsheet` (Resource): `load_from_file(path)`,
+    `load_from_json(text)`, `is_valid()`, read-only `fps` /
+    `frame_count` / `column_count` / `source_path`,
+    `get_column_names()`, `active_cells(frame)`.
+  - `OpenToonzPlayer` (Node2D): inspector properties `xsheet`
+    (OpenToonzXsheet), `xsheet_path` (`*.json`), `texture_base_path`,
+    `loop`, `autoplay`, `playback_speed`, `cell_size`, `show_labels`,
+    `show_strip`; read-only `fps` / `frame_count` / `current_frame` /
+    `playing`. Methods `load_xsheet()`, `play()`, `pause()`, `stop()`,
+    `seek(frame)`, `active_cells(frame = -1)`. Signals
+    `frame_changed(frame)`, `finished`, `looped`,
+    `xsheet_loaded(frame_count, column_count)`.
+  - `OpenToonzCanvas` (Node2D): checkerboard placeholder, `is_stub()`
+    returns `true`. No brush engine yet.
+  - Native JSON schema v1 parser (`src/xsheet_data.cpp`, no Godot
+    dependency, unit-tested in `gdextension/tests/`).
+  - Drawing: per column, the active cell is drawn as its texture when
+    the cell has a `texture`/`path` field, or when
+    `texture_base_path/<label>.png` exists; otherwise an honest
+    labeled placeholder layer + timing strip. OpenToonz vector levels
+    are **not** rendered.
+- **GDScript fallback** (`addons/opentoonz/*_player.gd`,
+  `*_canvas.gd`, registered as `OpenToonzPlayerScript` /
+  `OpenToonzCanvasScript`): same schema v1 playback without the
+  native library.
+- **Exporter**: `tools/godot_export.py scene.tnz -o scene.json`
+  (timing only; see its docstring for limits).
+- **Sample + example**: `sample/sample_xsheet.json`,
+  `example/main.tscn` + `example/main.gd`.
 
-What does **not** exist yet (do not assume otherwise):
+Not yet: rendering `.pli`/`.tlv` levels, SpriteFrames/AnimationPlayer
+conversion, drawing inside Godot, link to tnzcore, prebuilt binaries
+in this repo (build them, below, or via the prepared CI workflow).
 
-- No OpenToonz exporter producing schema v1 JSON (the schema below is
-  the contract a future exporter must implement).
-- No rendering of OpenToonz drawings/levels, no SpriteFrames /
-  AnimationPlayer / Skeleton2D conversion.
-- No drawing inside Godot, no link to tnzcore or any OpenToonz library.
-- The GDExtension is **not** part of the main OpenToonz CMake build.
+## Install in a Godot project
 
-## Install the GDScript addon
-
-1. Copy `addons/opentoonz/` into your Godot 4 project as
-   `res://addons/opentoonz/`.
-2. In Godot: *Project → Project Settings → Plugins* → enable **OpenToonz**.
-3. Add an `OpenToonzPlayer` node, set `xsheet_path` to a schema v1 JSON
-   file (try `sample/sample_xsheet.json`), call `play()`.
+1. Build the native library (next section) — it lands in
+   `addons/opentoonz/bin/`.
+2. Copy `addons/opentoonz/` into your project as
+   `res://addons/opentoonz/` (includes `opentoonz.gdextension`,
+   `bin/`, GDScript fallback, `plugin.cfg`).
+3. Restart Godot / enable **OpenToonz** in
+   *Project → Project Settings → Plugins*.
+4. Add an `OpenToonzPlayer` node, set `xsheet_path` to an exported
+   JSON (try `sample/sample_xsheet.json`), enable `autoplay` or call
+   `play()`.
 
 ```gdscript
 extends Node2D
@@ -54,12 +72,18 @@ func _on_frame_changed(frame: int) -> void:
 		print(frame, " ", cell.column, " -> ", cell.label)
 ```
 
-## JSON xsheet schema v1 (exporter contract)
+Or build the resource in code:
 
-This schema is the stable contract between a future OpenToonz exporter
-and this plugin. Frames are **0-based**; a cell covers
-`start .. start + length - 1`. Gaps (frames with no cell in a column)
-are allowed and mean "nothing shown".
+```gdscript
+var xsheet := OpenToonzXsheet.new()
+xsheet.load_from_file("res://scene.json")
+player.xsheet = xsheet
+```
+
+## JSON xsheet schema v1
+
+Frames are **0-based**; a cell covers `start .. start + length - 1`.
+Gaps are allowed ("nothing shown"). Unknown fields are ignored.
 
 ```json
 {
@@ -67,72 +91,76 @@ are allowed and mean "nothing shown".
   "fps": 24,
   "frameCount": 48,
   "columns": [
-    {
-      "name": "A",
-      "type": "level",
+    { "name": "A", "type": "level",
       "cells": [
-        { "start": 0,  "length": 12, "label": "a_001" },
+        { "start": 0,  "length": 12, "label": "a_001",
+          "texture": "res://art/a_001.png" },
         { "start": 12, "length": 12, "label": "a_002" }
-      ]
-    },
-    {
-      "name": "Camera",
-      "type": "camera",
-      "cells": [ { "start": 0, "length": 48, "label": "cam_static" } ]
-    }
+      ] }
   ]
 }
 ```
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schemaVersion` | int | Must be `1` for this plugin version |
-| `fps` | number > 0 | Playback rate of the xsheet |
-| `frameCount` | int > 0 | Total frames; valid frames `0 .. frameCount-1` |
-| `columns[].name` | string | Column name as in the xsheet |
-| `columns[].type` | string | e.g. `level`, `camera` (free-form for now) |
-| `columns[].cells[].start` | int ≥ 0 | First frame of the cell (0-based) |
-| `columns[].cells[].length` | int > 0 | Frames the cell is held |
-| `columns[].cells[].label` | string | Drawing/level frame label |
+| `schemaVersion` | int | Must be `1` |
+| `fps` | number > 0 | Playback rate |
+| `frameCount` | int > 0 | Valid frames `0 .. frameCount-1` |
+| `columns[].name` / `.type` | string | Column name / kind (`level`, `camera`, …) |
+| `cells[].start` / `.length` | int | First frame (0-based) / held frames |
+| `cells[].label` | string | Drawing/level frame label |
+| `cells[].texture` (or `.path`) | string, optional | Texture drawn for this cell |
 
-Exporter rules for the future implementation: emit cells sorted by
-`start`, non-overlapping within a column, `start + length <= frameCount`.
-The player tolerates gaps and unknown extra fields.
+## Build the GDExtension
 
-## Build the GDExtension (optional, native classes)
-
-Requires CMake ≥ 3.16, a C++17 compiler and internet access for the
-first godot-cpp fetch (or set `GODOT_CPP_DIR` / place a godot-cpp 4.2
-checkout at `gdextension/godot-cpp/`).
+CMake (fetches godot-cpp 4.2, or set `GODOT_CPP_DIR` / place a
+checkout at `gdextension/godot-cpp/`):
 
 ```sh
 cd gdextension
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
+# Debug: -DCMAKE_BUILD_TYPE=Debug (template_debug library)
 ```
 
-The library is written to `../bin/` with the name expected by
-`opentoonz.gdextension`. To use it in a project, copy into
-`res://addons/opentoonz/`: the `bin/` folder and
-`gdextension/opentoonz.gdextension`, alongside the GDScript addon files.
-Godot then registers `OpenToonzPlayerNative` and
-`OpenToonzCanvasNative` as node types. Only x86_64 desktop
-debug/release entries are declared; add more in `opentoonz.gdextension`
-when building other platforms/architectures.
+SCons equivalent:
+
+```sh
+cd gdextension
+git clone --branch 4.2 https://github.com/godotengine/godot-cpp
+scons platform=linux target=template_release arch=x86_64
+```
+
+Output: `addons/opentoonz/bin/libopentoonz.<platform>.<target>.<arch>.*`
+matching `addons/opentoonz/opentoonz.gdextension` (Linux/Windows
+x86_64 debug+release, macOS universal debug+release). A GitHub
+Actions workflow building all three is prepared for manual commit
+(the connector cannot push workflow files).
+
+Parser test (no Godot needed):
+
+```sh
+cd gdextension/tests
+g++ -std=c++17 -I../src test_xsheet_data.cpp ../src/xsheet_data.cpp -o /tmp/test_xsheet
+/tmp/test_xsheet ../../sample/sample_xsheet.json
+```
 
 ## Layout
 
 ```
 plugins/godot/
-├── README.md                  this file
-├── addons/opentoonz/          GDScript addon (EditorPlugin + nodes)
-│   ├── plugin.cfg
-│   ├── plugin.gd
-│   ├── opentoonz_player.gd    schema v1 playback (real)
-│   └── opentoonz_canvas.gd    checkerboard stub
-├── sample/sample_xsheet.json  valid schema v1 example
-└── gdextension/               native classes (standalone CMake)
-    ├── opentoonz.gdextension
-    ├── CMakeLists.txt
-    └── src/                   register_types, player, canvas
+├── README.md
+├── addons/opentoonz/       installable addon (copy into res://addons/)
+│   ├── opentoonz.gdextension
+│   ├── bin/                built native libraries land here
+│   ├── plugin.cfg / plugin.gd
+│   └── opentoonz_player.gd / opentoonz_canvas.gd   GDScript fallback
+├── sample/sample_xsheet.json
+├── example/main.tscn + main.gd
+└── gdextension/            native sources + build
+    ├── CMakeLists.txt / SConstruct
+    ├── opentoonz.gdextension   (same file as in addons/)
+    ├── src/                register_types, xsheet_data (parser),
+    │                       opentoonz_xsheet, opentoonz_player, canvas
+    └── tests/test_xsheet_data.cpp
 ```

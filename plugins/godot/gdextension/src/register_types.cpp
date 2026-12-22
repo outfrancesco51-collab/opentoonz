@@ -2,6 +2,7 @@
 
 #include "opentoonz_canvas.h"
 #include "opentoonz_player.h"
+#include "opentoonz_xsheet.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/core/class_db.hpp>
@@ -12,8 +13,9 @@ using namespace godot;
 
 void initialize_opentoonz_module(ModuleInitializationLevel p_level) {
   if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) return;
-  ClassDB::register_class<OpenToonzPlayerNative>();
-  ClassDB::register_class<OpenToonzCanvasNative>();
+  ClassDB::register_class<OpenToonzXsheet>();
+  ClassDB::register_class<OpenToonzPlayer>();
+  ClassDB::register_class<OpenToonzCanvas>();
 }
 
 void uninitialize_opentoonz_module(ModuleInitializationLevel p_level) {

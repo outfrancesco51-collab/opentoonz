@@ -55,6 +55,13 @@ This fork aims to modernize OpenToonz into a next-generation 2D animation platfo
       OCIO not integrated, no consumers yet)
 - [x] Godot plugin initial phase (`plugins/godot/`: GDScript player for
       xsheet JSON v1, canvas stub, GDExtension skeleton not in main build)
+- [x] Godot GDExtension real plugin 2026-12-22: native `OpenToonzPlayer`
+      (Node2D) + `OpenToonzXsheet` (Resource) + `OpenToonzCanvas`,
+      native JSON schema v1 parser (unit-tested), play/pause/seek/loop,
+      signals, inspector properties, texture/placeholder cell drawing,
+      CMake + SConstruct (godot-cpp 4.2), example scene; GDScript
+      fallback kept as *Script classes. Not yet: level rendering,
+      prebuilt binaries in repo, Godot editor smoke test
 - [x] Pre-main Q&A gate in `docs/QA.md` (verdict: NO-GO for main/master
       until CI/build evidence; work stays on `ui-modern`)
 - [ ] ADS / docking integration
@@ -77,7 +84,7 @@ This fork aims to modernize OpenToonz into a next-generation 2D animation platfo
       TFloat::selfCheck headlessly (CI smoke), `--version` prints version
 - [ ] OpenToonz Next 1.0.0 release tag v1.0.0-next with fixed installer
       verified opening on a real Windows machine
-- [ ] ADS / docking integration, OCIO, audio DSP, GDExtension rendering
+- [ ] ADS / docking integration, OCIO, audio DSP, GDExtension level rendering
 
 ## How to Contribute
 

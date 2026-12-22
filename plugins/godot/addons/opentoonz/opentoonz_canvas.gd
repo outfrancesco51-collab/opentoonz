@@ -1,4 +1,4 @@
-class_name OpenToonzCanvas
+class_name OpenToonzCanvasScript
 extends Node2D
 ## Placeholder canvas node (honest stub).
 ##

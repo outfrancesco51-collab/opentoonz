@@ -8,26 +8,26 @@
 
 using namespace godot;
 
-void OpenToonzCanvasNative::_bind_methods() {
+void OpenToonzCanvas::_bind_methods() {
   ClassDB::bind_method(D_METHOD("set_canvas_size", "canvas_size"),
-                       &OpenToonzCanvasNative::set_canvas_size);
+                       &OpenToonzCanvas::set_canvas_size);
   ClassDB::bind_method(D_METHOD("get_canvas_size"),
-                       &OpenToonzCanvasNative::get_canvas_size);
+                       &OpenToonzCanvas::get_canvas_size);
   ADD_PROPERTY(PropertyInfo(Variant::VECTOR2, "canvas_size"),
                "set_canvas_size", "get_canvas_size");
 
   ClassDB::bind_method(D_METHOD("set_checker_size", "checker_size"),
-                       &OpenToonzCanvasNative::set_checker_size);
+                       &OpenToonzCanvas::set_checker_size);
   ClassDB::bind_method(D_METHOD("get_checker_size"),
-                       &OpenToonzCanvasNative::get_checker_size);
+                       &OpenToonzCanvas::get_checker_size);
   ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "checker_size"),
                "set_checker_size", "get_checker_size");
 
   ClassDB::bind_method(D_METHOD("is_stub"),
-                       &OpenToonzCanvasNative::is_stub);
+                       &OpenToonzCanvas::is_stub);
 }
 
-void OpenToonzCanvasNative::_draw() {
+void OpenToonzCanvas::_draw() {
   if (checker_size <= 0.0) return;
   const Color light(0.92f, 0.92f, 0.92f);
   const Color dark(0.78f, 0.78f, 0.78f);
@@ -49,16 +49,16 @@ void OpenToonzCanvasNative::_draw() {
             Color(0.25f, 0.25f, 0.28f), false, 2.0f);
 }
 
-void OpenToonzCanvasNative::set_canvas_size(const Vector2 &p_size) {
+void OpenToonzCanvas::set_canvas_size(const Vector2 &p_size) {
   canvas_size = p_size;
   queue_redraw();
 }
-Vector2 OpenToonzCanvasNative::get_canvas_size() const { return canvas_size; }
+Vector2 OpenToonzCanvas::get_canvas_size() const { return canvas_size; }
 
-void OpenToonzCanvasNative::set_checker_size(double p_size) {
+void OpenToonzCanvas::set_checker_size(double p_size) {
   checker_size = p_size;
   queue_redraw();
 }
-double OpenToonzCanvasNative::get_checker_size() const { return checker_size; }
+double OpenToonzCanvas::get_checker_size() const { return checker_size; }
 
-bool OpenToonzCanvasNative::is_stub() const { return true; }
+bool OpenToonzCanvas::is_stub() const { return true; }
