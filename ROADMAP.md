@@ -41,9 +41,17 @@ This fork aims to modernize OpenToonz into a next-generation 2D animation platfo
 
 - [x] Branch `ui-modern` created
 - [x] Design system and architecture docs started
-- [ ] ThemeManager implementation
+- [x] ThemeManager implementation (Dark/Light/HighContrast, QSS appended after
+      legacy stylesheet, persisted in QSettings `ui/theme`, Ctrl+Shift+T cycle,
+      `OPENTOONZ_THEME` override) — 2026-12-22
+- [x] ModernTimeline widget compiled in toonzqt (ruler, playhead, seek,
+      Ctrl+Wheel zoom, token colors); not yet hosted in a Room / bound to TXsheet
+- [ ] View → Theme menu entry
+- [ ] ModernTimeline TPanel host + TXsheet binding
 - [ ] ADS / docking integration
 - [ ] First modern Room layouts
+- [ ] CI signal on ui-modern (open draft PR to master; workflows only run on
+      master push / PR)
 
 ## How to Contribute
 

@@ -1,6 +1,7 @@
 #include "thememanager.h"
 
 #include <QApplication>
+#include <QSettings>
 #include <QStyle>
 
 namespace OTTheme {
@@ -91,13 +92,54 @@ ThemeManager::ThemeManager(QObject *parent) : QObject(parent) {
   loadTokens(ThemeId::Dark);
 }
 
+QString ThemeManager::themeName(ThemeId id) {
+  switch (id) {
+  case ThemeId::Light: return QStringLiteral("light");
+  case ThemeId::HighContrast: return QStringLiteral("high-contrast");
+  case ThemeId::Dark:
+  default: return QStringLiteral("dark");
+  }
+}
+
+ThemeId ThemeManager::themeFromName(const QString &name, ThemeId fallback) {
+  const QString n = name.trimmed().toLower();
+  if (n == "dark") return ThemeId::Dark;
+  if (n == "light") return ThemeId::Light;
+  if (n == "high-contrast" || n == "highcontrast" || n == "contrast")
+    return ThemeId::HighContrast;
+  return fallback;
+}
+
+ThemeId ThemeManager::persistedTheme() {
+  // OPENTOONZ_THEME=dark|light|high-contrast wins (useful for QA/CI shots).
+  const QString env = qEnvironmentVariable("OPENTOONZ_THEME");
+  if (!env.isEmpty()) return themeFromName(env, ThemeId::Dark);
+  QSettings settings(QStringLiteral("OpenToonzNext"),
+                     QStringLiteral("OpenToonz"));
+  return themeFromName(
+      settings.value(QStringLiteral("ui/theme"), QStringLiteral("dark"))
+          .toString(),
+      ThemeId::Dark);
+}
+
 void ThemeManager::setTheme(ThemeId id) {
-  if (id == m_currentTheme)
-    return;
+  const bool changed = (id != m_currentTheme);
   m_currentTheme = id;
   loadTokens(id);
-  applyToApplication();
-  emit themeChanged(id);
+  applyToApplication();  // always: first Dark call must install the QSS
+  QSettings settings(QStringLiteral("OpenToonzNext"),
+                     QStringLiteral("OpenToonz"));
+  settings.setValue(QStringLiteral("ui/theme"), themeName(id));
+  if (changed) emit themeChanged(id);
+}
+
+void ThemeManager::cycleTheme() {
+  switch (m_currentTheme) {
+  case ThemeId::Dark: setTheme(ThemeId::Light); break;
+  case ThemeId::Light: setTheme(ThemeId::HighContrast); break;
+  case ThemeId::HighContrast:
+  default: setTheme(ThemeId::Dark); break;
+  }
 }
 
 void ThemeManager::loadTokens(ThemeId id) {
@@ -118,7 +160,10 @@ void ThemeManager::loadTokens(ThemeId id) {
 void ThemeManager::applyToApplication() {
   if (!qApp)
     return;
-  qApp->setStyleSheet(generateStyleSheet());
+  const QString modern = generateStyleSheet();
+  qApp->setStyleSheet(m_baseStyleSheet.isEmpty()
+                          ? modern
+                          : m_baseStyleSheet + QLatin1Char('\n') + modern);
 }
 
 QString ThemeManager::generateStyleSheet() const {

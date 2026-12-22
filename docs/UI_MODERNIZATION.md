@@ -19,15 +19,12 @@
 
 ## Immediate next steps
 
-1. **Integrate ThemeManager into the application**
-   - In `main.cpp`, after `QApplication a(argc, argv);` and after preferences are loaded, call:
-     ```cpp
-     #include "toonzqt/theme/thememanager.h"
-     // ...
-     OTTheme::ThemeManager::instance().setTheme(OTTheme::ThemeId::Dark);
-     // or read from Preferences
-     ```
-   - Add a menu entry: View → Theme → Dark / Light / High Contrast
+1. **ThemeManager integrated (2026-12-22)** ✅
+   - `main.cpp` passes the legacy stylesheet via `setBaseStyleSheet()` and
+     applies the persisted theme (`QSettings ui/theme`, `OPENTOONZ_THEME`
+     override). Modern QSS is appended after legacy, never replaces it.
+   - Runtime switch: `Ctrl+Shift+T` cycles Dark/Light/HighContrast.
+   - Still TODO: menu entry View → Theme → Dark / Light / High Contrast.
 
 2. **Wire ModernTimeline into a Room**
    - Create a new `TPanel` subclass that hosts `OTModern::ModernTimeline`
@@ -60,7 +57,7 @@ toonz/sources/toonzqt/
 
 ## Success criteria for Phase 1 (remaining)
 
-- Theme can be switched at runtime from the menu
+- Theme can be switched at runtime (Ctrl+Shift+T today, menu TODO)
 - ModernTimeline appears in at least one Room and can seek frames
 - Docking feels modern and stable
 - Visual consistency across the main panels

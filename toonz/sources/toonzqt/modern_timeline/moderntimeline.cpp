@@ -3,6 +3,8 @@
 #include <QPainter>
 #include <QMouseEvent>
 #include <QWheelEvent>
+#include <QtMath>
+#include "../theme/thememanager.h"
 
 namespace OTModern {
 
@@ -28,6 +30,10 @@ ModernTimeline::ModernTimeline(QWidget *parent) : QWidget(parent) {
   m_tracksLayout->setContentsMargins(0, 0, 0, 0);
   m_tracksLayout->setSpacing(0);
   m_mainLayout->addWidget(m_tracksContainer, 1);
+
+  connect(&OTTheme::ThemeManager::instance(),
+          &OTTheme::ThemeManager::themeChanged, this,
+          [this](OTTheme::ThemeId) { update(); });
 
   // Demo tracks so the widget is already useful for visual testing
   addTrack(TrackType::DrawingLevel, "Level 1");
@@ -66,6 +72,16 @@ void ModernTimeline::addTrack(TrackType type, const QString &name) {
   emit trackAdded(m_tracks.size() - 1);
 }
 
+void ModernTimeline::setZoom(double pxPerFrame) {
+  pxPerFrame = qBound(0.25, pxPerFrame, 64.0);
+  if (qFuzzyCompare(m_zoom, pxPerFrame)) return;
+  m_zoom = pxPerFrame;
+  m_ruler->setZoom(m_zoom);
+  for (auto *t : m_tracks) t->setZoom(m_zoom);
+  emit zoomChanged(m_zoom);
+  update();
+}
+
 void ModernTimeline::clearTracks() {
   for (auto *t : m_tracks) {
     m_tracksLayout->removeWidget(t);
@@ -86,7 +102,7 @@ void ModernTimeline::resizeEvent(QResizeEvent *e) {
 void ModernTimeline::mousePressEvent(QMouseEvent *e) {
   // Simple click-to-seek on the ruler area for now
   if (e->pos().y() < m_ruler->height()) {
-    int frame = static_cast<int>(e->pos().x() / m_zoom);
+    int frame = static_cast<int>((e->pos().x() - kHeaderWidth) / m_zoom);
     setCurrentFrame(frame);
   }
   QWidget::mousePressEvent(e);
@@ -95,7 +111,7 @@ void ModernTimeline::mousePressEvent(QMouseEvent *e) {
 void ModernTimeline::mouseMoveEvent(QMouseEvent *e) {
   if (e->buttons() & Qt::LeftButton) {
     if (e->pos().y() < m_ruler->height()) {
-      int frame = static_cast<int>(e->pos().x() / m_zoom);
+      int frame = static_cast<int>((e->pos().x() - kHeaderWidth) / m_zoom);
       setCurrentFrame(frame);
     }
   }
@@ -103,7 +119,11 @@ void ModernTimeline::mouseMoveEvent(QMouseEvent *e) {
 }
 
 void ModernTimeline::wheelEvent(QWheelEvent *e) {
-  // Future: zoom with Ctrl+Wheel
+  if (e->modifiers() & Qt::ControlModifier) {
+    setZoom(m_zoom * (e->angleDelta().y() > 0 ? 1.25 : 0.8));
+    e->accept();
+    return;
+  }
   QWidget::wheelEvent(e);
 }
 
@@ -143,11 +163,12 @@ void TimelineRuler::paintEvent(QPaintEvent *) {
   p.setRenderHint(QPainter::Antialiasing, false);
 
   // Background comes from stylesheet, we only draw ticks + playhead
-  p.setPen(QColor(168, 176, 196, 180)); // secondary text-ish
+  const auto &c = OTTheme::ThemeManager::instance().colors();
+  p.setPen(c.textSecondary);
 
   const int majorEvery = 10;
   for (int f = 0; f < m_frameCount; ++f) {
-    int x = static_cast<int>(f * m_zoom);
+    int x = ModernTimeline::kHeaderWidth + static_cast<int>(f * m_zoom);
     if (x > width()) break;
 
     if (f % majorEvery == 0) {
@@ -159,8 +180,9 @@ void TimelineRuler::paintEvent(QPaintEvent *) {
   }
 
   // Playhead
-  int px = static_cast<int>(m_currentFrame * m_zoom);
-  p.setPen(QPen(QColor("#3ecf8e"), 2));
+  int px = ModernTimeline::kHeaderWidth +
+           static_cast<int>(m_currentFrame * m_zoom);
+  p.setPen(QPen(c.accent, 2));
   p.drawLine(px, 0, px, height());
 }
 
@@ -189,25 +211,28 @@ void TimelineTrack::paintEvent(QPaintEvent *) {
   p.setRenderHint(QPainter::Antialiasing, true);
 
   // Left label area
-  const int labelWidth = 120;
-  p.fillRect(0, 0, labelWidth, height(), QColor(30, 36, 48));
-  p.setPen(QColor("#e8ecf4"));
+  const auto &c = OTTheme::ThemeManager::instance().colors();
+  const int labelWidth = ModernTimeline::kHeaderWidth;
+  p.fillRect(0, 0, labelWidth, height(), c.bgElevated);
+  p.setPen(c.textPrimary);
   p.drawText(QRect(8, 0, labelWidth - 12, height()),
              Qt::AlignVCenter | Qt::AlignLeft, m_name);
 
   // Track content
   if (m_type == TrackType::Audio) {
     // Simple placeholder waveform
-    p.setPen(QColor("#5c9fd6"));
+    p.setPen(c.audioWave);
     int mid = height() / 2;
     for (int x = labelWidth; x < width(); x += 3) {
-      int h = (qrand() % (height() / 3)) + 2;
+      // Deterministic placeholder (no qrand flicker between repaints).
+      const double v = qSin(x * 0.11) * 0.6 + qSin(x * 0.031 + 1.7) * 0.4;
+      int h = static_cast<int>(qAbs(v) * (height() / 3)) + 2;
       p.drawLine(x, mid - h, x, mid + h);
     }
   } else {
     // Drawing level – simple cell blocks placeholder
     p.setPen(Qt::NoPen);
-    p.setBrush(QColor(62, 207, 142, 80));
+    p.setBrush(c.selected);
     for (int f = 0; f < m_frameCount; f += 6) {
       int x = labelWidth + static_cast<int>(f * m_zoom);
       if (x > width()) break;

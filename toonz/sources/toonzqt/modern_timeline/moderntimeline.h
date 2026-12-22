@@ -18,6 +18,14 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QVector>
+#include "tcommon.h"
+
+#undef DVAPI
+#ifdef TOONZQT_EXPORTS
+#define DVAPI DV_EXPORT_API
+#else
+#define DVAPI DV_IMPORT_API
+#endif
 
 namespace OTModern {
 
@@ -33,7 +41,7 @@ enum class TrackType {
   Marker
 };
 
-class ModernTimeline : public QWidget {
+class DVAPI ModernTimeline : public QWidget {
   Q_OBJECT
   Q_PROPERTY(int frameCount READ frameCount WRITE setFrameCount)
   Q_PROPERTY(int currentFrame READ currentFrame WRITE setCurrentFrame)
@@ -49,6 +57,9 @@ public:
   void setCurrentFrame(int frame);
 
   void addTrack(TrackType type, const QString &name);
+  double zoom() const { return m_zoom; }
+  void setZoom(double pxPerFrame);  // clamped 0.25..64, Ctrl+Wheel
+  static constexpr int kHeaderWidth = 120;  // label column, shared ruler/track
   void clearTracks();
 
   // Future: zoom, scroll-to-frame, selection, audio waveform data, etc.
@@ -58,6 +69,7 @@ signals:
   void frameCountChanged(int count);
   void trackAdded(int index);
   void selectionChanged();
+  void zoomChanged(double pxPerFrame);
 
 protected:
   void paintEvent(QPaintEvent *event) override;
@@ -84,7 +96,7 @@ private:
 
 // ---------- Supporting classes (stubs) ----------
 
-class TimelineRuler : public QWidget {
+class DVAPI TimelineRuler : public QWidget {
   Q_OBJECT
 public:
   explicit TimelineRuler(QWidget *parent = nullptr);
@@ -101,7 +113,7 @@ private:
   int m_currentFrame = 0;
 };
 
-class TimelineTrack : public QWidget {
+class DVAPI TimelineTrack : public QWidget {
   Q_OBJECT
 public:
   explicit TimelineTrack(TrackType type, const QString &name, QWidget *parent = nullptr);
