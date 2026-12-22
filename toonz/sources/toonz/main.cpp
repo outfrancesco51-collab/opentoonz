@@ -54,6 +54,7 @@
 
 // TnzCore includes
 #include "tsystem.h"
+#include "tfloatraster.h"  // OpenToonz Next float core self-check
 #include "tthread.h"
 #include "tthreadmessage.h"
 #include "tundo.h"
@@ -272,6 +273,25 @@ int main(int argc, char *argv[]) {
 
   // Install signal handlers to catch crashes
   CrashHandler::install();
+
+  // OpenToonz Next: headless diagnostics, handled before argument parsing
+  // so CI smoke tests can prove the packaged exe starts and the float
+  // core works without opening the GUI.
+  //   Opentoonz --self-check-float   exit 0 only if TFloat::selfCheck passes
+  //   Opentoonz --version            print version and exit
+  for (int i = 1; i < argc; i++) {
+    std::string arg(argv[i]);
+    if (arg == "--self-check-float") {
+      bool ok = TFloat::selfCheck();
+      std::cout << "TFloat::selfCheck: " << (ok ? "PASS" : "FAIL")
+                << std::endl;
+      return ok ? 0 : 1;
+    }
+    if (arg == "--version") {
+      std::cout << "OpenToonz Next 1.0.0" << std::endl;
+      return 0;
+    }
+  }
 
   // parsing arguments and qualifiers
   TFilePath loadFilePath;

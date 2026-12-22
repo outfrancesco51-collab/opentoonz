@@ -326,3 +326,18 @@ Head `8d3f491` (fix macro Win32 `near` -> `nearlyEqual`, clang-format theme):
 Francy (2026-12-22). Restano aperti, fuori dal gate merge: smoke test app/
 installer su Windows reale, Godot caricato in editor, `TFloat::selfCheck()`
 agganciato a CI/consumatore, release installer 1.0.0.
+
+## Installer non si apre (2026-12-22, run 51122468392)
+
+Release Windows success, installer artifact 52.6 MB, ma app installata non
+si apre. Cause nel packaging, non nella build (Windows CI verde con
+artifact): (1) Inno Setup installava in Program Files e l'app portable
+scrive profili/cache/sandbox in portablestuff\ accanto all'exe, read-only
+per utenti normali; (2) lo step package cancellava vc_redist.x64.exe, quindi
+macchine senza runtime VC++ 2015-2022 non avviano l'exe. Fix:
+packaging/windows/OpenToonzNext.iss (install per-utente in
+%LOCALAPPDATA%\Programs, vc_redist tenuto ed eseguito, WorkingDir {app}) e
+packaging/windows/verify-package.ps1 (controllo DLL/Qt/portablestuff +
+smoke launch 20s). Il workflow release corretto va committato manualmente
+in .github/workflows/workflow_release.yml e ri-lanciato; gate release resta
+aperto finché l'installer corretto non si apre su Windows reale.

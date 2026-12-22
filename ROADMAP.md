@@ -62,9 +62,22 @@ This fork aims to modernize OpenToonz into a next-generation 2D animation platfo
 - [x] Draft PR #2 ui-modern -> master opened, Actions enabled, CI triggered
       2026-12-22 (head a4c2f70): Windows/Linux/clang-format red, macOS runner
       failure — see docs/RELEASE_1.0.md for run links and gate status
-- [ ] OpenToonz Next 1.0.0 release with Windows installer .exe
-      (docs/RELEASE_1.0.md checklist; release workflow needs manual commit
-      into .github/workflows/, then tag v1.0.0-next)
+- [x] PR #2 merged to master 2026-12-22 (5ae7873) after Windows/Linux/
+      clang-format CI green; macOS runner capacity failure only
+- [x] Release Windows run 51122468392 produced installer artifact
+      OpenToonzNext-Setup-1.0.0 (52.6 MB) — but the installed app did not
+      open: installer put portable stuff under Program Files (read-only)
+      and deleted vc_redist. Fixed in packaging/windows/OpenToonzNext.iss
+      (per-user install, vc_redist kept + run, WorkingDir) with
+      verify-package.ps1 smoke launch; corrected workflow must be
+      committed manually, then re-run Release Windows
+- [x] Godot exporter: tools/godot_export.py converts .tnz xsheet timing
+      to Godot JSON schema v1 (tests/test_godot_export.py)
+- [x] Float core consumer: `Opentoonz --self-check-float` runs
+      TFloat::selfCheck headlessly (CI smoke), `--version` prints version
+- [ ] OpenToonz Next 1.0.0 release tag v1.0.0-next with fixed installer
+      verified opening on a real Windows machine
+- [ ] ADS / docking integration, OCIO, audio DSP, GDExtension rendering
 
 ## How to Contribute
 
