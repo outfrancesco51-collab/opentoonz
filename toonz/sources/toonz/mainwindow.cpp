@@ -33,7 +33,7 @@
 #include "toonzqt/paletteviewer.h"
 #include "toonzqt/lutcalibrator.h"
 #include "toonzqt/seethroughwindow.h"
-#include "toonzqt/theme/thememanager.h"
+#include "theme/thememanager.h"
 #include <QActionGroup>
 
 // TnzLib includes
@@ -2853,17 +2853,21 @@ void MainWindow::defineActions() {
   createMenuWindowsAction(MI_OpenXshView, QT_TR_NOOP("&Xsheet"), "", "xsheet");
   createMenuWindowsAction(MI_OpenTimelineView, QT_TR_NOOP("&Timeline"), "",
                           "timeline");
-  createMenuWindowsAction(MI_OpenModernTimeline,
-                          QT_TR_NOOP("&Modern Timeline"), "", "timeline");
+  createMenuWindowsAction(MI_OpenModernTimeline, QT_TR_NOOP("&Modern Timeline"),
+                          "", "timeline");
 
   // Customize > Theme (OpenToonz Next): checkable, exclusive, synced with
   // OTTheme::ThemeManager (QSettings ui/theme, Ctrl+Shift+T cycles too).
   {
     using OTTheme::ThemeId;
-    auto &themeManager = OTTheme::ThemeManager::instance();
+    auto &themeManager       = OTTheme::ThemeManager::instance();
     QActionGroup *themeGroup = new QActionGroup(this);
     themeGroup->setExclusive(true);
-    struct ThemeAction { const char *id; const char *name; ThemeId theme; };
+    struct ThemeAction {
+      const char *id;
+      const char *name;
+      ThemeId theme;
+    };
     const ThemeAction themeActions[] = {
         {MI_ThemeDark, QT_TR_NOOP("&Dark"), ThemeId::Dark},
         {MI_ThemeLight, QT_TR_NOOP("&Light"), ThemeId::Light},
@@ -2885,7 +2889,7 @@ void MainWindow::defineActions() {
                                : theme == ThemeId::HighContrast
                                    ? MI_ThemeHighContrast
                                    : MI_ThemeDark;
-              QAction *act = CommandManager::instance()->getAction(id);
+              QAction *act   = CommandManager::instance()->getAction(id);
               if (act && !act->isChecked()) {
                 QSignalBlocker blocker(act);
                 act->setChecked(true);

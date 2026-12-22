@@ -21,7 +21,7 @@
 //    only the conversions back to integer pixels clamp to [0,1].
 //=============================================================================
 
-#include "traster.h" // TPixel32, TPixel64, TPixelF, TRaster32P/64P/FP
+#include "traster.h"  // TPixel32, TPixel64, TPixelF, TRaster32P/64P/FP
 
 // Same export pattern as tpixel.h: this module lives in common/tcolor and
 // is built into tnzcore, which defines TCOLOR_EXPORTS (see
@@ -115,6 +115,6 @@ DVAPI bool clamp01InPlace(const TRasterFP &raster);
 
 DVAPI bool selfCheck();
 
-} // namespace TFloat
+}  // namespace TFloat
 
-#endif // T_FLOAT_RASTER_INCLUDED
+#endif  // T_FLOAT_RASTER_INCLUDED

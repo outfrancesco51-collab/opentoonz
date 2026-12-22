@@ -94,10 +94,13 @@ ThemeManager::ThemeManager(QObject *parent) : QObject(parent) {
 
 QString ThemeManager::themeName(ThemeId id) {
   switch (id) {
-  case ThemeId::Light: return QStringLiteral("light");
-  case ThemeId::HighContrast: return QStringLiteral("high-contrast");
+  case ThemeId::Light:
+    return QStringLiteral("light");
+  case ThemeId::HighContrast:
+    return QStringLiteral("high-contrast");
   case ThemeId::Dark:
-  default: return QStringLiteral("dark");
+  default:
+    return QStringLiteral("dark");
   }
 }
 
@@ -124,7 +127,7 @@ ThemeId ThemeManager::persistedTheme() {
 
 void ThemeManager::setTheme(ThemeId id) {
   const bool changed = (id != m_currentTheme);
-  m_currentTheme = id;
+  m_currentTheme     = id;
   loadTokens(id);
   applyToApplication();  // always: first Dark call must install the QSS
   QSettings settings(QStringLiteral("OpenToonzNext"),
@@ -135,10 +138,16 @@ void ThemeManager::setTheme(ThemeId id) {
 
 void ThemeManager::cycleTheme() {
   switch (m_currentTheme) {
-  case ThemeId::Dark: setTheme(ThemeId::Light); break;
-  case ThemeId::Light: setTheme(ThemeId::HighContrast); break;
+  case ThemeId::Dark:
+    setTheme(ThemeId::Light);
+    break;
+  case ThemeId::Light:
+    setTheme(ThemeId::HighContrast);
+    break;
   case ThemeId::HighContrast:
-  default: setTheme(ThemeId::Dark); break;
+  default:
+    setTheme(ThemeId::Dark);
+    break;
   }
 }
 
@@ -158,8 +167,7 @@ void ThemeManager::loadTokens(ThemeId id) {
 }
 
 void ThemeManager::applyToApplication() {
-  if (!qApp)
-    return;
+  if (!qApp) return;
   const QString modern = generateStyleSheet();
   qApp->setStyleSheet(m_baseStyleSheet.isEmpty()
                           ? modern
@@ -471,7 +479,7 @@ QToolTip {
   .arg(c.surface.name())         // %5
   .arg(c.border.name())          // %6
   .arg(c.bgElevated.name())      // %7
-  .arg(r.small)                  // %8
+  .arg(r.smallRadius)                  // %8
   .arg(c.bgHover.name())         // %9
   .arg(c.bgActive.name())        // %10
   .arg(c.borderStrong.name())    // %11
@@ -484,4 +492,4 @@ QToolTip {
   .arg(c.keyframe.name());       // %18
 }
 
-} // namespace OTTheme
+}  // namespace OTTheme

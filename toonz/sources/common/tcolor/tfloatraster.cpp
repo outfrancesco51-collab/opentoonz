@@ -39,7 +39,7 @@ struct RasterLock {
   const RasterP &raster;
   explicit RasterLock(const RasterP &r) : raster(r) { raster->lock(); }
   ~RasterLock() { raster->unlock(); }
-  RasterLock(const RasterLock &) = delete;
+  RasterLock(const RasterLock &)            = delete;
   RasterLock &operator=(const RasterLock &) = delete;
 };
 
@@ -54,7 +54,7 @@ DstP convertRaster(const SrcP &src, Convert convert) {
   RasterLock<DstP> dstLock(dst);
   for (int y = 0; y < src->getLy(); ++y) {
     const typename SrcP::Pixel *srcRow = src->pixels(y);
-    typename DstP::Pixel *dstRow = dst->pixels(y);
+    typename DstP::Pixel *dstRow       = dst->pixels(y);
     for (int x = 0; x < src->getLx(); ++x) dstRow[x] = convert(srcRow[x]);
   }
   return dst;
@@ -81,10 +81,9 @@ bool forEachPixelPair(const TRasterFP &dst, const TRasterFP &src, Op op) {
   RasterLock<TRasterFP> dstLock(dst);
   RasterLock<TRasterFP> srcLock(src);
   for (int y = 0; y < dst->getLy(); ++y) {
-    TPixelF *dstRow = dst->pixels(y);
+    TPixelF *dstRow       = dst->pixels(y);
     const TPixelF *srcRow = src->pixels(y);
-    for (int x = 0; x < dst->getLx(); ++x)
-      dstRow[x] = op(dstRow[x], srcRow[x]);
+    for (int x = 0; x < dst->getLx(); ++x) dstRow[x] = op(dstRow[x], srcRow[x]);
   }
   return true;
 }
@@ -98,7 +97,7 @@ bool nearPixel(const TPixelF &a, const TPixelF &b, float eps = 1e-6f) {
          near(a.m, b.m, eps);
 }
 
-} // namespace
+}  // namespace
 
 //-----------------------------------------------------------------------------
 // Single-pixel conversions
@@ -197,8 +196,7 @@ bool addInPlace(const TRasterFP &dst, const TRasterFP &src) {
 }
 
 bool scaleInPlace(const TRasterFP &raster, float s) {
-  return forEachPixel(raster,
-                      [s](const TPixelF &p) { return mul(p, s); });
+  return forEachPixel(raster, [s](const TPixelF &p) { return mul(p, s); });
 }
 
 bool mixInPlace(const TRasterFP &dst, const TRasterFP &src, float t) {
@@ -208,8 +206,7 @@ bool mixInPlace(const TRasterFP &dst, const TRasterFP &src, float t) {
 }
 
 bool premultiplyInPlace(const TRasterFP &raster) {
-  return forEachPixel(raster,
-                      [](const TPixelF &p) { return premultiply(p); });
+  return forEachPixel(raster, [](const TPixelF &p) { return premultiply(p); });
 }
 
 bool unpremultiplyInPlace(const TRasterFP &raster) {
@@ -250,10 +247,10 @@ bool selfCheck() {
                  TPixelF(1.f, 0.f, 128.f / 255.f, 1.f)))
     return false;
   if (!(toPixel32(TPixelF(2.f, -1.f, 0.5f, 1.f)) ==
-        TPixel32(255, 0, 128, 255))) // 0.5 * 255 = 127.5 -> rounds to 128
+        TPixel32(255, 0, 128, 255)))  // 0.5 * 255 = 127.5 -> rounds to 128
     return false;
   if (!(toPixel64(TPixelF(1.f, 0.f, 0.5f, 1.f)) ==
-        TPixel64(65535, 0, 32768, 65535))) // 0.5 * 65535 = 32767.5 -> 32768
+        TPixel64(65535, 0, 32768, 65535)))  // 0.5 * 65535 = 32767.5 -> 32768
     return false;
 
   // Pixel operations.
@@ -261,8 +258,7 @@ bool selfCheck() {
   const TPixelF b(0.1f, 0.2f, 0.3f, 0.25f);
   if (!nearPixel(add(a, b), TPixelF(0.3f, 0.6f, 0.9f, 0.75f))) return false;
   if (!nearPixel(mul(a, 2.f), TPixelF(0.4f, 0.8f, 1.2f, 1.0f))) return false;
-  if (!nearPixel(mul(a, b), TPixelF(0.02f, 0.08f, 0.18f, 0.125f)))
-    return false;
+  if (!nearPixel(mul(a, b), TPixelF(0.02f, 0.08f, 0.18f, 0.125f))) return false;
   if (!nearPixel(mix(a, b, 0.f), a)) return false;
   if (!nearPixel(mix(a, b, 1.f), b)) return false;
   if (!nearPixel(mix(a, b, 0.5f), TPixelF(0.15f, 0.3f, 0.45f, 0.375f)))
@@ -274,8 +270,7 @@ bool selfCheck() {
   if (!near(luminance(TPixelF(0.f, 0.f, 0.f, 1.f)), 0.f)) return false;
 
   // Premultiply / unpremultiply, including the m == 0 guard.
-  if (!nearPixel(premultiply(a), TPixelF(0.1f, 0.2f, 0.3f, 0.5f)))
-    return false;
+  if (!nearPixel(premultiply(a), TPixelF(0.1f, 0.2f, 0.3f, 0.5f))) return false;
   if (!nearPixel(unpremultiply(premultiply(a)), a)) return false;
   if (!nearPixel(unpremultiply(TPixelF(0.7f, 0.7f, 0.7f, 0.f)),
                  TPixelF(0.f, 0.f, 0.f, 0.f)))
@@ -300,7 +295,7 @@ bool selfCheck() {
     RasterLock<TRaster32P> srcLock(src32);
     RasterLock<TRaster32P> backLock(back32);
     for (int y = 0; y < src32->getLy(); ++y) {
-      const TPixel32 *srcRow = src32->pixels(y);
+      const TPixel32 *srcRow  = src32->pixels(y);
       const TPixel32 *backRow = back32->pixels(y);
       for (int x = 0; x < src32->getLx(); ++x)
         if (!(srcRow[x] == backRow[x])) return false;
@@ -323,7 +318,7 @@ bool selfCheck() {
     RasterLock<TRaster64P> srcLock(src64);
     RasterLock<TRaster64P> backLock(back64);
     for (int y = 0; y < src64->getLy(); ++y) {
-      const TPixel64 *srcRow = src64->pixels(y);
+      const TPixel64 *srcRow  = src64->pixels(y);
       const TPixel64 *backRow = back64->pixels(y);
       for (int x = 0; x < src64->getLx(); ++x)
         if (!(srcRow[x] == backRow[x])) return false;
@@ -348,7 +343,7 @@ bool selfCheck() {
     if (!nearPixel(work->pixels(0)[0], a)) return false;
   }
   TRasterFP other(2, 2);
-  if (!addInPlace(work, other)) return false; // other is transparent black
+  if (!addInPlace(work, other)) return false;  // other is transparent black
   if (!mixInPlace(work, other, 0.f)) return false;
   TRasterFP wrongSize(3, 2);
   if (addInPlace(work, wrongSize)) return false;
@@ -359,4 +354,4 @@ bool selfCheck() {
   return true;
 }
 
-} // namespace TFloat
+}  // namespace TFloat

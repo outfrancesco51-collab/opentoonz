@@ -289,4 +289,24 @@ Il plugin Godot e `TFloat` sono additivi e rimovibili senza toccare il resto.
 nessuna CI viste, Godot non eseguito, `selfCheck()` non agganciato. GO per
 continuare su `ui-modern` e aprire la PR draft che accende la CI.
 
-**Nota CI trigger (2026-12-22):** PR draft #2 aperta prima dell'abilitazione di GitHub Actions sul fork, quindi 0 check run. Questo commit minimo su `ui-modern` serve solo a generare un nuovo evento `pull_request` e accendere la CI; non cambia codice. Esito gate invariato finché le run non finiscono verdi.
+## Evidenza CI PR #2 + gate 1.0.0 (2026-12-22)
+
+PR draft #2 `ui-modern -> master`, head `a4c2f70`, Actions abilitato da
+Francy e CI accesa con commit trigger.
+
+- Windows Build run 51077335433: **Failure** 6m45s, nessun artifact.
+- Linux Build run 51077335421: **Failure** (Ubuntu clang, Fedora; Ubuntu gcc
+  cancellato a cascata).
+- clang-format run 51077335399: **Failure** 53s.
+- MacOS Build run 51077335472: **Failure infrastruttura** (runner macOS
+  arm64 non acquisito), non evidenza di errore codice.
+
+Preparazione 1.0.0 in `docs/RELEASE_1.0.md`: note, checklist `.exe`,
+workflow release Inno Setup da committare manualmente in
+`.github/workflows/workflow_release_windows.yml`. Il workflow Windows
+esistente produce solo artifact cartella con `Opentoonz.exe`, non installer
+né GitHub Release.
+
+**Esito gate: NO-GO release 1.0.0 definitiva e NO-GO merge master** finché
+Windows+Linux+clang-format non sono verdi e l'installer `.exe` non è
+generato e smoke-testato.

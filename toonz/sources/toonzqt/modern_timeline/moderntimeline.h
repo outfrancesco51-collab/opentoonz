@@ -38,13 +38,7 @@ namespace OTModern {
 class TimelineTrack;
 class TimelineRuler;
 
-enum class TrackType {
-  DrawingLevel,
-  Audio,
-  Camera,
-  FX,
-  Marker
-};
+enum class TrackType { DrawingLevel, Audio, Camera, FX, Marker };
 
 // One exposure on a track: `length` consecutive frames showing the same
 // cell, starting at `startFrame`. `label` is the level name (may be empty).
@@ -220,11 +214,11 @@ private:
 
   TrackType m_type;
   QString m_name;
-  int m_frameCount   = 120;
-  double m_zoom      = 1.0;
-  int m_currentFrame = 0;
-  int m_scrollOffset = 0;
-  bool m_selected    = false;
+  int m_frameCount    = 120;
+  double m_zoom       = 1.0;
+  int m_currentFrame  = 0;
+  int m_scrollOffset  = 0;
+  bool m_selected     = false;
   int m_selectedFrame = 0;
 
   QVector<TimelineCell> m_cells;
@@ -232,4 +226,4 @@ private:
   bool m_hasWaveform = false;
 };
 
-} // namespace OTModern
+}  // namespace OTModern

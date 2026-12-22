@@ -71,4 +71,4 @@ private:
   RadiusTokens m_radius;
 };
 
-} // namespace OTTheme
+}  // namespace OTTheme

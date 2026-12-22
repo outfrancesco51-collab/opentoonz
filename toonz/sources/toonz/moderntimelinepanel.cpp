@@ -12,7 +12,7 @@
 #include "toonz/txshsoundcolumn.h"
 #include "toonz/txsheet.h"
 #include "toonz/txsheethandle.h"
-#include "toonzqt/modern_timeline/moderntimeline.h"
+#include "modern_timeline/moderntimeline.h"
 
 namespace {
 
@@ -33,8 +33,8 @@ QVector<OTModern::TimelineCell> readColumnCells(TXsheet *xsheet, int column,
   QVector<OTModern::TimelineCell> cells;
   firstLevelName.clear();
 
-  bool inRun      = false;
-  int runStart    = 0;
+  bool inRun   = false;
+  int runStart = 0;
   TXshCell runCell;
   auto flushRun = [&](int endExclusive) {
     if (!inRun) return;
@@ -97,21 +97,18 @@ OTModern::WaveformPeaks readColumnWaveform(
       peaks.append(qMakePair(0.0f, 0.0f));
       continue;
     }
-    qint64 s1 =
-        static_cast<qint64>(frame + 1) * sampleCount / frameCount;
+    qint64 s1 = static_cast<qint64>(frame + 1) * sampleCount / frameCount;
     if (s1 <= s0) s1 = s0 + 1;  // more frames than samples
     if (s1 > sampleCount) s1 = sampleCount;
 
     double mergedMin = 0.0;
     double mergedMax = 0.0;
     for (int ch = 0; ch < channelsToMerge; ++ch) {
-      const TSound::Channel channel =
-          (ch == 0) ? TSound::LEFT : TSound::RIGHT;
-      double channelMin = 0.0;
-      double channelMax = 0.0;
-      track->getMinMaxPressure(static_cast<TINT32>(s0),
-                               static_cast<TINT32>(s1), channel, channelMin,
-                               channelMax);
+      const TSound::Channel channel = (ch == 0) ? TSound::LEFT : TSound::RIGHT;
+      double channelMin             = 0.0;
+      double channelMax             = 0.0;
+      track->getMinMaxPressure(static_cast<TINT32>(s0), static_cast<TINT32>(s1),
+                               channel, channelMin, channelMax);
       if (ch == 0) {
         mergedMin = channelMin;
         mergedMax = channelMax;
@@ -121,9 +118,8 @@ OTModern::WaveformPeaks readColumnWaveform(
       }
     }
     if (mergedMax < mergedMin) qSwap(mergedMin, mergedMax);
-    peaks.append(qMakePair(
-        static_cast<float>(qBound(-1.0, mergedMin, 1.0)),
-        static_cast<float>(qBound(-1.0, mergedMax, 1.0))));
+    peaks.append(qMakePair(static_cast<float>(qBound(-1.0, mergedMin, 1.0)),
+                           static_cast<float>(qBound(-1.0, mergedMax, 1.0))));
   }
 
   if (cache.size() >= 32) cache.clear();  // keep the cache bounded
@@ -131,7 +127,7 @@ OTModern::WaveformPeaks readColumnWaveform(
   return peaks;
 }
 
-} // namespace
+}  // namespace
 
 //=============================================================================
 // ModernTimelinePanel
@@ -197,8 +193,7 @@ void ModernTimelinePanel::syncFromXsheet() {
       QString firstLevelName;
       const QVector<OTModern::TimelineCell> cells =
           readColumnCells(xsheet, i, frameCount, firstLevelName);
-      const QString name =
-          firstLevelName.isEmpty() ? fallback : firstLevelName;
+      const QString name = firstLevelName.isEmpty() ? fallback : firstLevelName;
 
       const int trackIndex = m_timeline->addTrack(type, name);
       m_timeline->setTrackCells(trackIndex, cells);

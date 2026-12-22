@@ -23,8 +23,7 @@ int niceStep(double zoom, double minSpacingPx) {
     int power       = 1;
     while (digit / (power * 10) > 0) power *= 10;
     const int lead = digit / power;
-    step           = (lead == 1) ? 2 * power : (lead == 2) ? 5 * power
-                                                            : 10 * power;
+    step = (lead == 1) ? 2 * power : (lead == 2) ? 5 * power : 10 * power;
   }
   return step;
 }
@@ -33,7 +32,7 @@ int frameAtContentX(int x, double zoom, int scrollOffset) {
   return qFloor((x - ModernTimeline::kHeaderWidth + scrollOffset) / zoom);
 }
 
-} // namespace
+}  // namespace
 
 // ---------------------------------------------------------------
 // ModernTimeline
@@ -79,8 +78,7 @@ ModernTimeline::ModernTimeline(QWidget *parent) : QWidget(parent) {
           [this]() { m_scrubbing = false; });
 
   connect(&OTTheme::ThemeManager::instance(),
-          &OTTheme::ThemeManager::themeChanged, this,
-          [this](OTTheme::ThemeId) {
+          &OTTheme::ThemeManager::themeChanged, this, [this](OTTheme::ThemeId) {
             update();
             m_ruler->update();
             for (auto *t : m_tracks) t->update();
@@ -139,12 +137,11 @@ int ModernTimeline::addTrack(TrackType type, const QString &name) {
               selectAndSeek(idx, frame);
             }
           });
-  connect(track, &TimelineTrack::scrubbed, this,
-          [this, track](int frame) {
-            const int idx = m_tracks.indexOf(track);
-            if (m_scrubbing && idx >= 0 && idx == m_scrubTrack)
-              selectAndSeek(idx, frame);
-          });
+  connect(track, &TimelineTrack::scrubbed, this, [this, track](int frame) {
+    const int idx = m_tracks.indexOf(track);
+    if (m_scrubbing && idx >= 0 && idx == m_scrubTrack)
+      selectAndSeek(idx, frame);
+  });
   connect(track, &TimelineTrack::released, this,
           [this]() { m_scrubbing = false; });
 
@@ -293,8 +290,7 @@ void ModernTimeline::wheelEvent(QWheelEvent *e) {
         inContent ? (cursorX - kHeaderWidth + m_scrollOffset) / m_zoom : 0.0;
     setZoom(m_zoom * (deltaY > 0 ? 1.25 : 0.8));
     if (inContent)
-      setScrollOffset(
-          qRound(anchorFrame * m_zoom - (cursorX - kHeaderWidth)));
+      setScrollOffset(qRound(anchorFrame * m_zoom - (cursorX - kHeaderWidth)));
     e->accept();
     return;
   }
@@ -305,10 +301,10 @@ void ModernTimeline::wheelEvent(QWheelEvent *e) {
     const int delta = (deltaX != 0) ? deltaX : deltaY;
     if (delta != 0) {
       // One notch (120) scrolls ~48 px; pixelDelta wins when available.
-      const int px = !e->pixelDelta().isNull()
-                         ? (deltaX != 0 ? e->pixelDelta().x()
-                                        : e->pixelDelta().y())
-                         : qRound(delta * 48.0 / 120.0);
+      const int px =
+          !e->pixelDelta().isNull()
+              ? (deltaX != 0 ? e->pixelDelta().x() : e->pixelDelta().y())
+              : qRound(delta * 48.0 / 120.0);
       setScrollOffset(m_scrollOffset - px);
       e->accept();
       return;
@@ -351,7 +347,8 @@ int TimelineRuler::frameAtX(int x) const {
 }
 
 void TimelineRuler::mousePressEvent(QMouseEvent *e) {
-  if (e->button() == Qt::LeftButton && e->pos().x() >= ModernTimeline::kHeaderWidth) {
+  if (e->button() == Qt::LeftButton &&
+      e->pos().x() >= ModernTimeline::kHeaderWidth) {
     emit pressed(frameAtX(e->pos().x()));
     e->accept();
     return;
@@ -385,9 +382,8 @@ void TimelineRuler::paintEvent(QPaintEvent *) {
   p.save();
   p.setClipRect(headerW, 0, width() - headerW, height());
   const int firstFrame = qMax(0, qFloor(m_scrollOffset / m_zoom));
-  const int lastFrame =
-      qMin(m_frameCount - 1,
-           qCeil((m_scrollOffset + width() - headerW) / m_zoom));
+  const int lastFrame  = qMin(
+       m_frameCount - 1, qCeil((m_scrollOffset + width() - headerW) / m_zoom));
   const int minorStep = niceStep(m_zoom, 6.0);
   const int majorStep = niceStep(m_zoom, 56.0);
   p.setPen(c.textSecondary);
@@ -521,9 +517,9 @@ void TimelineTrack::paintCells(QPainter &p) const {
     const int x2 = frameToX(cell.startFrame + cell.length);
     if (x2 <= ModernTimeline::kHeaderWidth || x1 >= width()) continue;
 
-    const bool isSelectedCell =
-        m_selected && m_selectedFrame >= cell.startFrame &&
-        m_selectedFrame < cell.startFrame + cell.length;
+    const bool isSelectedCell = m_selected &&
+                                m_selectedFrame >= cell.startFrame &&
+                                m_selectedFrame < cell.startFrame + cell.length;
     QRect rect(x1 + 1, 4, qMax(1, x2 - x1 - 2), height() - 8);
     p.setBrush(isSelectedCell ? c.bgActive : c.selected);
     p.setPen(QPen(isSelectedCell ? c.accent : c.borderStrong,
@@ -532,12 +528,12 @@ void TimelineTrack::paintCells(QPainter &p) const {
 
     // Label only when it genuinely fits (elided when close).
     if (!cell.label.isEmpty() && rect.width() >= 28) {
-      const QString text = fm.elidedText(cell.label, Qt::ElideRight,
-                                         rect.width() - 8);
+      const QString text =
+          fm.elidedText(cell.label, Qt::ElideRight, rect.width() - 8);
       if (!text.isEmpty()) {
         p.setPen(c.textPrimary);
-        p.drawText(rect.adjusted(4, 0, -4, 0),
-                   Qt::AlignVCenter | Qt::AlignLeft, text);
+        p.drawText(rect.adjusted(4, 0, -4, 0), Qt::AlignVCenter | Qt::AlignLeft,
+                   text);
       }
     }
   }
@@ -574,7 +570,7 @@ void TimelineTrack::paintWaveform(QPainter &p) const {
     const int barW       = qMax(1, qRound(m_zoom * 0.7));
     const int firstFrame = qMax(0, qFloor(m_scrollOffset / m_zoom));
     const int lastFrame  = qMin(
-        peakCount - 1, qCeil((m_scrollOffset + width() - headerW) / m_zoom));
+         peakCount - 1, qCeil((m_scrollOffset + width() - headerW) / m_zoom));
     for (int f = firstFrame; f <= lastFrame; ++f) {
       const float mn = qBound(-1.0f, m_peaks.at(f).first, 1.0f);
       const float mx = qBound(-1.0f, m_peaks.at(f).second, 1.0f);
@@ -644,4 +640,4 @@ void TimelineTrack::paintEvent(QPaintEvent *) {
   p.drawLine(0, height() - 1, width(), height() - 1);
 }
 
-} // namespace OTModern
+}  // namespace OTModern

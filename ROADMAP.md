@@ -59,8 +59,12 @@ This fork aims to modernize OpenToonz into a next-generation 2D animation platfo
       until CI/build evidence; work stays on `ui-modern`)
 - [ ] ADS / docking integration
 - [ ] First modern Room layouts
-- [ ] CI signal on ui-modern (open draft PR to master; workflows only run on
-      master push / PR)
+- [x] Draft PR #2 ui-modern -> master opened, Actions enabled, CI triggered
+      2026-12-22 (head a4c2f70): Windows/Linux/clang-format red, macOS runner
+      failure — see docs/RELEASE_1.0.md for run links and gate status
+- [ ] OpenToonz Next 1.0.0 release with Windows installer .exe
+      (docs/RELEASE_1.0.md checklist; release workflow needs manual commit
+      into .github/workflows/, then tag v1.0.0-next)
 
 ## How to Contribute
 

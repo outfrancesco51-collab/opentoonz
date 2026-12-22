@@ -67,9 +67,9 @@ struct SpacingTokens {
 };
 
 struct RadiusTokens {
-  int small  = 4;
-  int medium = 8;
-  int large  = 12;
+  int smallRadius  = 4;
+  int mediumRadius = 8;
+  int largeRadius  = 12;
 };
 
 ColorTokens darkTokens();

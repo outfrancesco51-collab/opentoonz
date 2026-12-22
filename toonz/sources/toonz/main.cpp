@@ -25,7 +25,7 @@
 #include "toonzqt/pluginloader.h"
 
 // OpenToonz Next – modern theme system
-#include "toonzqt/theme/thememanager.h"
+#include "theme/thememanager.h"
 
 // TnzStdfx includes
 #include "stdfx/shaderfx.h"
@@ -778,11 +778,9 @@ int main(int argc, char *argv[]) {
   {
     auto *themeShortcut =
         new QShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+T")), &w);
-    QObject::connect(themeShortcut, &QShortcut::activated, &w, []() {
-      OTTheme::ThemeManager::instance().cycleTheme();
-    });
+    QObject::connect(themeShortcut, &QShortcut::activated, &w,
+                     []() { OTTheme::ThemeManager::instance().cycleTheme(); });
   }
-
 
   // Parse inital stylesheet in ThemeManager
   themeManager.parseCustomPropertiesFromStylesheet(currentStyle);
