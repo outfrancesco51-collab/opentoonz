@@ -131,6 +131,14 @@ public:
     panel->setWidget(new XsheetViewer(panel));
     XsheetViewer *xsh = (XsheetViewer *)panel->widget();
     xsh->flipOrientation();
+    // The native Timeline is the panel actually shown in the Timeline
+    // room; without an explicit minimum the dock layout lets it be
+    // squeezed to a sliver at the bottom (and a squeezed geometry is
+    // then restored verbatim from the saved room layout forever).
+    // Declared size is the floating minimum: docking subtracts the
+    // 2x5px floating margin, so 190 declared = 180 docked
+    // (18px title bar + ~162px of ruler/toolbar/rows).
+    panel->setMinimumSize(360, 190);
     panel->resize(500, 300);
   }
 } timelineViewerFactory;

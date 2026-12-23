@@ -482,7 +482,7 @@ QToolTip {
 /* The dock and the widget used to share the object name "ModernTimeline";
    the widget is now "ModernTimelineWidget", both names are styled so a
    saved layout from an older build still looks right. */
-QDockWidget#ModernTimeline {
+TPanel#ModernTimeline {
   background-color: %19;
 }
 #ModernTimeline, #ModernTimelineWidget, #ModernTimelineTracks {

@@ -332,6 +332,9 @@ void Room::save() {
 
   // Adding hierarchy string
   settings.setValue("hierarchy", state.second);
+  // Layout schema version: bumped when panel minimums change so older
+  // saved geometries can be migrated instead of restored verbatim.
+  settings.setValue("layoutVersion", 2);
   settings.setValue("name", QVariant(QString(m_name)));
 
   settings.endGroup();
@@ -462,7 +465,21 @@ void Room::showEvent(QShowEvent *event) {
         QSize current    = layout->contentsRect().size();
         bool sizeDiffers = std::abs(saved.width() - current.width()) > 1 ||
                            std::abs(saved.height() - current.height()) > 1;
-        if (sizeDiffers) layout->redistribute();
+        // A geometry saved by an older build can be below a panel's
+        // current minimum (e.g. the Timeline squeezed to a sliver at
+        // the bottom). Restoring it verbatim re-saves the squeeze on
+        // every exit, so treat below-minimum as needing redistribution:
+        // calculateNearest() raises the panel to its minimum by taking
+        // space from its siblings.
+        bool belowMinimum = false;
+        for (int i = 0; i < layout->count() && !belowMinimum; ++i) {
+          QWidget *w = layout->itemAt(i)->widget();
+          if (w && w->isVisible() &&
+              (w->height() < w->minimumHeight() ||
+               w->width() < w->minimumWidth()))
+            belowMinimum = true;
+        }
+        if (sizeDiffers || belowMinimum) layout->redistribute();
       }
     });
   }

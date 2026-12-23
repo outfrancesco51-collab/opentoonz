@@ -142,7 +142,10 @@ ModernTimelinePanel::ModernTimelinePanel(QWidget *parent) : TPanel(parent) {
   // (ruler + 3 tracks + horizontal scrollbar) plus the dock title bar.
   // It used to be 160px against a 180px timeline, so the bottom of the
   // timeline was cut off when the dock shrank.
-  constexpr int kDockTitleHeight = 28;
+  // 18px title bar + 10px floating margin (subtracted again when
+  // docked) + 10px slack, so the docked minimum really is
+  // kMinimumHeight + 28 instead of exactly kMinimumHeight + 18.
+  constexpr int kDockTitleHeight = 38;
   setMinimumSize(360,
                  OTModern::ModernTimeline::kMinimumHeight + kDockTitleHeight);
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
