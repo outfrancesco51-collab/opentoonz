@@ -231,4 +231,11 @@ $('fileVideo').onchange = async e => {
 worker.call('ping').then(({ engine }) => { $('fxEngine').textContent = engine; })
   .catch(() => { $('fxEngine').textContent = 'js'; });
 refresh();
-status('Draw on the canvas. Xsheet right, onion skin on, Space = play.');
+status('Draw on the canvas. Xsheet below at half canvas, Cel 1-bit + PaintMan fill ready, Space = play.');
+
+// --- Cel 1-bit / PaintMan fill controls ---
+for (const [id, fn] of [['celThr', v => { editor.celThreshold = +v; $('celThrVal').textContent = v; }],
+                        ['celStab', v => editor.celStabilizer = v / 100],
+                        ['celGap', v => { editor.celGap = +v; $('celGapVal').textContent = v; }]])
+  $(id).oninput = e => fn(e.target.value);
+$('celLeak').onchange = e => editor.celLeak = e.target.checked;

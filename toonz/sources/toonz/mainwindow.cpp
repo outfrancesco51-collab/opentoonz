@@ -334,7 +334,7 @@ void Room::save() {
   settings.setValue("hierarchy", state.second);
   // Layout schema version: bumped when panel minimums change so older
   // saved geometries can be migrated instead of restored verbatim.
-  settings.setValue("layoutVersion", 2);
+  settings.setValue("layoutVersion", 3);
   settings.setValue("name", QVariant(QString(m_name)));
 
   settings.endGroup();
@@ -480,6 +480,25 @@ void Room::showEvent(QShowEvent *event) {
             belowMinimum = true;
         }
         if (sizeDiffers || belowMinimum) layout->redistribute();
+        // Timeline default: top edge at half the canvas/room height, not a
+        // few cm sliver at the bottom. If the restored Timeline is shorter
+        // than ~45% of the room, raise its minimum to half the room,
+        // redistribute once (siblings give up space), then restore the
+        // 180px docked minimum so the user can still shrink it manually.
+        for (int i = 0; i < layout->count(); ++i) {
+          QWidget *w = layout->itemAt(i)->widget();
+          if (!w || !w->isVisible()) continue;
+          if (w->objectName() != "Timeline" &&
+              w->objectName() != "ModernTimeline")
+            continue;
+          int target = current.height() / 2;
+          if (w->height() < target * 9 / 10) {
+            int savedMin = w->minimumHeight();
+            w->setMinimumHeight(target);
+            layout->redistribute();
+            w->setMinimumHeight(savedMin);
+          }
+        }
       }
     });
   }

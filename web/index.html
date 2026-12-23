@@ -28,12 +28,20 @@
       <button data-tool="brush" class="tool active">Brush</button>
       <button data-tool="eraser" class="tool">Eraser</button>
       <button data-tool="roto" class="tool">Roto mask</button>
+      <button data-tool="celbrush" class="tool">Cel 1-bit</button>
+      <button data-tool="celfill" class="tool">Cel fill</button>
     </div>
     <label>Colour <input type="color" id="color" value="#1a1a2e"></label>
     <label>Size <input type="range" id="size" min="1" max="60" value="4"><span id="sizeVal">4</span></label>
     <div class="row">
       <button id="btnUndo">Undo</button><button id="btnRedo">Redo</button>
     </div>
+    <h3>Cel 1-bit / PaintMan fill</h3>
+    <label>Threshold <input type="range" id="celThr" min="1" max="254" value="128"><span id="celThrVal">128</span></label>
+    <label>Stabilizer <input type="range" id="celStab" min="0" max="90" value="35"></label>
+    <label>Close gap <input type="range" id="celGap" min="0" max="8" value="2"><span id="celGapVal">2</span></label>
+    <label><input type="checkbox" id="celLeak" checked> Leak guard (rollback)</label>
+    <p class="hint">Cel 1-bit: hard binary line, no anti-aliasing. Cel fill: click inside closed lineart; reference = cel line layer.</p>
     <h3>Onion skin</h3>
     <label><input type="checkbox" id="onion" checked> Show</label>
     <label>Before <input type="number" id="onionBefore" min="0" max="5" value="2"></label>

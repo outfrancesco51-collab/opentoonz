@@ -2,6 +2,7 @@
 // rotoscope polygon overlay. Rendering is a pure function of the model so
 // export/playback reuse exactly what the editor shows.
 import { onionPlan, cellAt, maskAtFrame } from './model.js';
+import { CelBrush, CelFill, threshold1bit } from './celbrush.js';
 
 const imageCache = new Map();
 export function loadImage(src) {
@@ -21,6 +22,7 @@ export function drawStrokes(ctx, drawing, { tint = null, opacity = 1 } = {}) {
     if (img.complete && img.naturalWidth) ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
   }
   for (const s of drawing.strokes) {
+    if (s.cel) { drawCelStroke(ctx, s, tint, opacity); continue; }
     ctx.save();
     ctx.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over';
     ctx.strokeStyle = tint || s.color;
@@ -37,6 +39,33 @@ export function drawStrokes(ctx, drawing, { tint = null, opacity = 1 } = {}) {
     ctx.restore();
   }
   ctx.restore();
+}
+const _celCache = new WeakMap();
+export function drawCelStroke(ctx, s, tint = null, opacity = 1) {
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  let c = _celCache.get(s);
+  if (!c || c.n !== s.points.length || c.w !== w) {
+    const mask = new Uint8Array(w * h);
+    const brush = new CelBrush({ size: s.size, threshold: s.threshold ?? 128,
+                                 stabilizer: s.stabilizer ?? 0.35 });
+    s.points.forEach(([x, y, p], i) =>
+      i ? brush.moveTo(mask, w, h, x, y, p || 1) : (brush.begin(x, y, p || 1),
+          brush.stamp(mask, w, h, x, y, p || 1)));
+    const lp = s.points[s.points.length - 1];
+    if (lp) brush.end(mask, w, h, lp[0], lp[1], lp[2] || 1);
+    const off = document.createElement('canvas'); off.width = w; off.height = h;
+    const octx = off.getContext('2d'), img = octx.createImageData(w, h);
+    const col = tint || s.color;
+    const rgb = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16) || 0);
+    for (let i = 0; i < mask.length; i++) if (mask[i]) {
+      img.data[i * 4] = rgb[0]; img.data[i * 4 + 1] = rgb[1];
+      img.data[i * 4 + 2] = rgb[2]; img.data[i * 4 + 3] = 255; // binary alpha
+    }
+    octx.putImageData(img, 0, 0);
+    c = { n: s.points.length, w, off }; _celCache.set(s, c);
+  }
+  ctx.save(); ctx.globalAlpha = opacity; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c.off, 0, 0); ctx.restore();
 }
 /** Composite one frame: visible columns bottom-to-top, optional onion + roto. */
 export function renderFrame(ctx, project, frame, {
@@ -74,6 +103,7 @@ export class CanvasEditor {
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
     this.onChange = onChange; this.getState = getState;
     this.tool = 'brush'; this.color = '#1a1a2e'; this.size = 4;
+    this.celThreshold = 128; this.celStabilizer = 0.35; this.celGap = 2; this.celLeak = true; this._fill = new CelFill(); this._refVersion = 0;
     this.drawingStroke = null; this.undoStack = []; this.redoStack = [];
     canvas.style.touchAction = 'none';
     canvas.addEventListener('pointerdown', e => this.down(e));
@@ -94,9 +124,43 @@ export class CanvasEditor {
     if (!drawing) return;
     this.canvas.setPointerCapture(e.pointerId);
     this.snapshot(drawing);
-    this.drawingStroke = { color: this.color, size: this.size, erase: this.tool === 'eraser', points: [[x, y, p]] };
+    if (this.tool === 'celfill') { this.celFillAt(drawing, x, y); this.onChange(true); return; }
+    this.drawingStroke = { color: this.color, size: this.size, erase: this.tool === 'eraser', cel: this.tool === 'celbrush', threshold: this.celThreshold, stabilizer: this.celStabilizer, points: [[x, y, p]] };
     drawing.strokes.push(this.drawingStroke);
     this.onChange(false);
+  }
+  celFillAt(drawing, x, y) {
+    const w = this.canvas.width, h = this.canvas.height;
+    const off = document.createElement('canvas'); off.width = w; off.height = h;
+    const octx = off.getContext('2d');
+    drawStrokes(octx, drawing, {});
+    const data = octx.getImageData(0, 0, w, h).data;
+    const alpha = new Uint8Array(w * h);
+    for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3];
+    const reference = threshold1bit(alpha, w, h, this.celThreshold);
+    const res = this._fill.fill(reference, w, h, [[Math.floor(x), Math.floor(y)]],
+      { closeGap: this.celGap, areaScaling: 1, leakGuard: this.celLeak },
+      ++this._refVersion);
+    this.lastFill = res;
+    if (!res.ok) return; // leak guard rollback: nothing painted
+    const img = octx.createImageData(w, h);
+    const rgb = [1, 3, 5].map(i => parseInt(this.color.slice(i, i + 2), 16) || 0);
+    for (let i = 0; i < res.area.length; i++) if (res.area[i]) {
+      img.data[i * 4] = rgb[0]; img.data[i * 4 + 1] = rgb[1];
+      img.data[i * 4 + 2] = rgb[2]; img.data[i * 4 + 3] = 255;
+    }
+    const fillCanvas = document.createElement('canvas');
+    fillCanvas.width = w; fillCanvas.height = h;
+    fillCanvas.getContext('2d').putImageData(img, 0, 0);
+    // colour plane under lineart: bake into drawing.image, strokes stay on top
+    const base = document.createElement('canvas'); base.width = w; base.height = h;
+    const bctx = base.getContext('2d');
+    if (drawing.image?.startsWith('data:')) {
+      const prev = loadImage(drawing.image);
+      if (prev.complete && prev.naturalWidth) bctx.drawImage(prev, 0, 0, w, h);
+    }
+    bctx.drawImage(fillCanvas, 0, 0);
+    drawing.image = base.toDataURL('image/png');
   }
   move(e) {
     if (!this.drawingStroke) return;
