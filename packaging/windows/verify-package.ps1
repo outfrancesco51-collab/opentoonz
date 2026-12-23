@@ -54,19 +54,19 @@ if (-not (Test-Path (Join-Path $pkg 'vc_redist.x64.exe')) -and
 # --- helpers ---------------------------------------------------------------
 function Get-PeImports([string]$Path) {
     # Pure-PowerShell PE import-table reader (no dumpbin dependency).
-    try { $b = [System.IO.File]::ReadAllBytes($Path) } catch { return ,@() }
-    if ($b.Length -lt 0x40 -or $b[0] -ne 0x4D -or $b[1] -ne 0x5A) { return ,@() }
+    try { $b = [System.IO.File]::ReadAllBytes($Path) } catch { return @() }
+    if ($b.Length -lt 0x40 -or $b[0] -ne 0x4D -or $b[1] -ne 0x5A) { return @() }
     $pe = [BitConverter]::ToInt32($b, 0x3C)
-    if ($pe -lt 0 -or $pe + 24 -gt $b.Length) { return ,@() }
-    if ($b[$pe] -ne 0x50 -or $b[$pe + 1] -ne 0x45) { return ,@() }
+    if ($pe -lt 0 -or $pe + 24 -gt $b.Length) { return @() }
+    if ($b[$pe] -ne 0x50 -or $b[$pe + 1] -ne 0x45) { return @() }
     $sections = [BitConverter]::ToUInt16($b, $pe + 6)
     $optSize = [BitConverter]::ToUInt16($b, $pe + 20)
     $opt = $pe + 24
     $magic = [BitConverter]::ToUInt16($b, $opt)
     $dd = $opt + $(if ($magic -eq 0x20B) { 112 } else { 96 })
-    if ($dd + 16 -gt $b.Length) { return ,@() }
+    if ($dd + 16 -gt $b.Length) { return @() }
     $importRva = [BitConverter]::ToUInt32($b, $dd + 8)
-    if ($importRva -eq 0) { return ,@() }
+    if ($importRva -eq 0) { return @() }
     $secTable = $opt + $optSize
     $convert = {
         param([uint32]$rva)
@@ -89,7 +89,7 @@ function Get-PeImports([string]$Path) {
     }
     $names = @()
     $desc = & $convert $importRva
-    if ($desc -lt 0) { return ,@() }
+    if ($desc -lt 0) { return @() }
     while ($desc + 20 -le $b.Length) {
         $nameRva = [BitConverter]::ToUInt32($b, $desc + 12)
         if ($nameRva -eq 0) { break }
@@ -101,12 +101,34 @@ function Get-PeImports([string]$Path) {
         }
         $desc += 20
     }
-    return ,$names
+    return $names
 }
 
 $repair = $env:OPENTOONZ_SKIP_DLL_REPAIR -ne '1'
+# Qt may be exposed as QT_PATH, Qt5_DIR/Qt6_DIR (...\lib\cmake\Qt5), or
+# only exist at a standard aqtinstall location; the release step does not
+# always inherit the build step's env. Discover all of them so Qt DLLs
+# resolve from Qt instead of being reported MISSING (run 51328087335).
+$qtRoots = @()
+foreach ($v in $env:QT_PATH, $env:Qt5_DIR, $env:Qt6_DIR, $env:QTDIR) {
+    if ($v) {
+        $qtRoots += $v
+        $up = $v
+        foreach ($i in 1..3) {
+            if (-not $up) { break }
+            $up = Split-Path $up -Parent
+            if ($up) { $qtRoots += $up }
+        }
+    }
+}
+$qtRoots += @('C:\Qt', 'C:\local\Qt', (Join-Path $PWD 'Qt'))
 $searchRoots = @()
-if ($env:QT_PATH) { $searchRoots += (Join-Path $env:QT_PATH 'bin') }
+foreach ($q in $qtRoots) {
+    if ($q -and (Test-Path $q)) {
+        $searchRoots += (Join-Path $q 'bin')
+        $searchRoots += $q
+    }
+}
 $searchRoots += @(
     'C:\tools\opencv\build\x64\vc16\bin',
     (Join-Path $PWD 'thirdparty'),
@@ -151,8 +173,15 @@ foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll',
 }
 
 # --- 3. windeployqt, complete ---------------------------------------------
-if ($env:QT_PATH) {
-    $deploy = Join-Path $env:QT_PATH 'bin\windeployqt.exe'
+$deploy = $null
+foreach ($root in $searchRoots) {
+    if (-not $root -or -not (Test-Path $root -ErrorAction SilentlyContinue)) { continue }
+    $cand = Join-Path $root 'windeployqt.exe'
+    if (Test-Path $cand) { $deploy = $cand; break }
+    $cand = Join-Path $root 'bin\windeployqt.exe'
+    if (Test-Path $cand) { $deploy = $cand; break }
+}
+if ($deploy) {
     if (Test-Path $deploy) {
         Write-Host "Running windeployqt: $deploy"
         & $deploy (Join-Path $pkg 'Opentoonz.exe') --opengl --compiler-runtime
@@ -195,9 +224,9 @@ if (-not (Test-Path $qtConf)) {
 # qoffscreen is needed for the headless GUI smoke below; windeployqt does
 # not always deploy it.
 $qoff = Join-Path $pkg 'platforms\qoffscreen.dll'
-if (-not (Test-Path $qoff) -and $env:QT_PATH) {
-    $src = Join-Path $env:QT_PATH 'plugins\platforms\qoffscreen.dll'
-    if (Test-Path $src) {
+if (-not (Test-Path $qoff)) {
+    $src = Find-Dll 'qoffscreen.dll'
+    if ($src -and (Test-Path $src)) {
         Copy-Item $src $qoff -Force
         Write-Host 'platforms\qoffscreen.dll copied from QT_PATH for headless smoke'
     }
@@ -224,7 +253,46 @@ if ($missing.Count -gt 0) {
 Write-Host "Package contents OK: $($required.Count) required paths present."
 
 # --- 5. recursive PE import scan + repair -----------------------------------
-$system32 = Join-Path $env:SystemRoot 'System32'
+# NOTE: Get-PeImports must return a plain (unrolled) array and the caller
+# wraps it in @(): "return ,$names" + "@(Get-PeImports)" nests the array,
+# so every import arrived as ONE space-joined blob name that matched
+# nothing -- the false MISSING list of run 51328087335.
+# Run 51328087335 listed system/Qt DLLs as MISSING: resolution must not
+# depend on SystemRoot being set, on DLLs sitting at the package root, or
+# on QT_PATH reaching this step. Order: package (recursive index) ->
+# known Windows system DLLs / API-sets (allowlist, never shipped) ->
+# System32/SysWOW64 on disk -> Qt/build search roots (repair copy).
+# Only non-system DLLs unresolved after all of that fail the job.
+$winRoot = $env:SystemRoot
+if (-not $winRoot) { $winRoot = $env:WINDIR }
+if (-not $winRoot) { $winRoot = 'C:\Windows' }
+$systemDirs = @("$winRoot\System32", "$winRoot\SysWOW64", $winRoot)
+$systemDlls = @{}
+foreach ($d in 'advapi32','bcrypt','cfgmgr32','combase','comctl32','comdlg32',
+  'crypt32','d2d1','d3d11','d3d12','d3d9','dbghelp','dcomp','ddraw','dhcpcsvc',
+  'dnsapi','dwmapi','dwrite','dxgi','dxva2','gdi32','gdiplus','glu32','hid',
+  'imm32','iphlpapi','kernel32','kernelbase','mf','mfplat','mfreadwrite',
+  'mmdevapi','msvcrt','netapi32','ntdll','ole32','oleaut32','opengl32',
+  'powrprof','psapi','rpcrt4','secur32','setupapi','shell32','shlwapi',
+  'ucrtbase','user32','userenv','uxtheme','version','winhttp','wininet',
+  'winmm','winspool','wintrust','ws2_32','wtsapi32','xinput1_3','xinput1_4') {
+    $systemDlls["$d.dll"] = $true
+}
+function Test-SystemDll([string]$Name) {
+    $n = $Name.ToLower()
+    if ($n -match '^(api-ms-win-|ext-ms-|ms-win-)') { return $true }
+    if ($systemDlls.ContainsKey($n)) { return $true }
+    foreach ($dir in $systemDirs) {
+        if (Test-Path "$dir\$Name" -ErrorAction SilentlyContinue) { return $true }
+    }
+    return $false
+}
+$pkgIndex = @{}
+foreach ($f in Get-ChildItem $pkg -Recurse -File -Filter '*.dll' `
+        -ErrorAction SilentlyContinue) {
+    $k = $f.Name.ToLower()
+    if (-not $pkgIndex.ContainsKey($k)) { $pkgIndex[$k] = $f.FullName }
+}
 $queue = [System.Collections.Queue]::new()
 $queue.Enqueue((Join-Path $pkg 'Opentoonz.exe'))
 $queue.Enqueue((Join-Path $pkg 'platforms\qwindows.dll'))
@@ -237,14 +305,16 @@ while ($queue.Count -gt 0) {
     $scanned[$key] = $true
     foreach ($imp in @(Get-PeImports $bin)) {
         if (-not $imp) { continue }
-        $name = [System.IO.Path]::GetFileName($imp)
-        if ($name -match '^(api-ms-win-|ext-ms-)') { continue }
-        $inPkg = Join-Path $pkg $name
-        if (Test-Path $inPkg) { $queue.Enqueue($inPkg); continue }
-        if (Test-Path (Join-Path $system32 $name)) { continue }
+        $name = [System.IO.Path]::GetFileName($imp.Trim())
+        if (-not $name) { continue }
+        $k = $name.ToLower()
+        if ($pkgIndex.ContainsKey($k)) { $queue.Enqueue($pkgIndex[$k]); continue }
+        if (Test-SystemDll $name) { continue }
         $src = Find-Dll $name
         if ($src -and $repair) {
+            $inPkg = Join-Path $pkg $name
             Copy-Item $src $inPkg -Force
+            $pkgIndex[$k] = $inPkg
             Write-Host "DLL REPAIR: $name (imported by $([System.IO.Path]::GetFileName($bin))) copied from $src"
             $queue.Enqueue($inPkg)
         } else {
@@ -254,11 +324,11 @@ while ($queue.Count -gt 0) {
 }
 Write-Host "Import scan: $($scanned.Count) binaries walked."
 if ($unresolved.Count -gt 0) {
-    Write-Host 'MISSING DLLs (this is what 0xC0000135 means):'
+    Write-Host 'MISSING non-system DLLs (this is what 0xC0000135 means):'
     $unresolved | Sort-Object -Unique | ForEach-Object { Write-Host "  $_" }
     exit 1
 }
-Write-Host 'Import scan OK: every imported DLL resolves in package or System32.'
+Write-Host 'Import scan OK: imports resolve in package, Qt/build roots, or Windows system DLLs.'
 
 # --- 6. smoke: pre-GUI checks, then GUI launch ------------------------------
 $exe = Join-Path $pkg 'Opentoonz.exe'
