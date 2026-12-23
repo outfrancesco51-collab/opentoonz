@@ -6,7 +6,8 @@
 ; Installing under Program Files made that tree read-only for normal users
 ; and the app did not open. {localappdata}\Programs is writable, needs no
 ; admin, and matches how other per-user creative tools install.
-; vc_redist.x64.exe (copied by windeployqt) is kept in the package and run
+; vc_redist.x64.exe (fetched by packaging/windows/fetch-vc-redist.ps1,
+; windeployqt does not copy it) is kept in the package and run
 ; silently so machines without the VC++ 2015-2022 runtime can start the app.
 
 #ifndef SourceDir

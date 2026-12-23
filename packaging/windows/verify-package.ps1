@@ -9,6 +9,22 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+# vc_redist.x64.exe is not produced by the build or by windeployqt, so
+# fetch it (Visual Studio copy or official Microsoft download, signature
+# checked) into the package before verifying. This runs before Inno
+# Setup in the release workflow, so the installer then contains it.
+# See fetch-vc-redist.ps1. Set OPENTOONZ_SKIP_VCREDIST_FETCH=1 to verify
+# a package exactly as-is.
+if (-not (Test-Path (Join-Path $PackageDir 'vc_redist.x64.exe')) -and
+    $env:OPENTOONZ_SKIP_VCREDIST_FETCH -ne '1') {
+    $fetch = Join-Path $PSScriptRoot 'fetch-vc-redist.ps1'
+    & powershell -ExecutionPolicy Bypass -File $fetch -PackageDir $PackageDir
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'MISSING from package: vc_redist.x64.exe (fetch failed)'
+        exit 1
+    }
+}
+
 $required = @(
     'Opentoonz.exe',
     'Qt5Core.dll', 'Qt5Gui.dll', 'Qt5Widgets.dll',
