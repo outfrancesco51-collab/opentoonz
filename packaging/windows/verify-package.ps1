@@ -17,7 +17,19 @@
 #      in known build/third-party locations and copied into the package
 #      (logged); anything still unresolved fails the job NAMING the DLL
 #      and the binary that imports it;
-#   5. smoke-launches the exe and reports the exit code in hex.
+#   5. repairs the stuff layout (portable mode reads portablestuff\, NOT
+#      stuff\: tenv.cpp getStuffDir) and qt.conf plugin prefix;
+#   6. runs --version / --self-check-float first (pre-QApplication in
+#      main.cpp: isolates DLL/static-init from Qt platform/OpenGL), then
+#      GUI smoke with QT_DEBUG_PLUGINS=1, captured stdout/stderr,
+#      QT_QPA_PLATFORM=offscreen (software GL) falling back to windows
+#      (ANGLE/WARP), polling timeout, and the Application event log on
+#      failure. Release run 51307411412 died here with -1073740771 =
+#      0xC000041D STATUS_FATAL_USER_CALLBACK_EXCEPTION after printing
+#      "[config] root=...\dist\OpenToonzNext\stuff" with DLLs OK: that
+#      code is an unhandled exception inside a user callback (Qt
+#      platform/OpenGL/Wintab on a headless runner), not a missing DLL
+#      (0xC0000135) and not a stuff-not-found fatalError (clean exit).
 # It runs before Inno Setup in the release workflow, so repairs land in
 # the installer too. OPENTOONZ_SKIP_VCREDIST_FETCH=1 skips step 1,
 # OPENTOONZ_SKIP_DLL_REPAIR=1 only reports missing DLLs, copies nothing.
@@ -147,6 +159,47 @@ if ($env:QT_PATH) {
     }
 }
 
+
+# --- 3b. stuff layout + qt.conf --------------------------------------------
+# Portable detection (tenv.cpp): portablestuff\ beside the exe / in the
+# working directory, containing config\ profiles\ library\ (the repo's
+# stuff\ tree copied INTO portablestuff\). A package carrying stuff\ at
+# the root, or portablestuff\stuff\ nested, makes the app resolve its
+# root to ...\stuff and run with the wrong tree. Repair both shapes.
+$portable = Join-Path $pkg 'portablestuff'
+$stuffSrc = $null
+if (Test-Path (Join-Path $pkg 'stuff\config')) { $stuffSrc = Join-Path $pkg 'stuff' }
+elseif (Test-Path (Join-Path $portable 'stuff\config')) { $stuffSrc = Join-Path $portable 'stuff' }
+if ($stuffSrc -and -not (Test-Path (Join-Path $portable 'config'))) {
+    Write-Host "STUFF LAYOUT REPAIR: copying $stuffSrc\* into portablestuff\ (app reads portablestuff, not stuff)"
+    New-Item -ItemType Directory -Force $portable | Out-Null
+    Copy-Item (Join-Path $stuffSrc '*') $portable -Recurse -Force
+}
+Write-Host "[config] root=$portable (expected portable stuff root)"
+
+# qt.conf: an absolute Prefix left by the build machine points Qt plugin
+# search at a path that does not exist on user machines / other runners.
+# Pin it to the package folder; windeployqt layout is platforms\, etc.
+$qtConf = Join-Path $pkg 'qt.conf'
+$qtConfBody = "[Paths]`r`nPrefix=.`r`nPlugins=.`r`n"
+if (-not (Test-Path $qtConf)) {
+    Set-Content -Path $qtConf -Value $qtConfBody -Encoding ASCII
+    Write-Host 'qt.conf written: Prefix=. Plugins=.'
+} elseif ((Get-Content $qtConf -Raw) -notmatch '(?m)^Prefix=\.\s*$') {
+    Write-Host "qt.conf REPAIR: non-relative Prefix replaced:`n$(Get-Content $qtConf -Raw)"
+    Set-Content -Path $qtConf -Value $qtConfBody -Encoding ASCII
+}
+# qoffscreen is needed for the headless GUI smoke below; windeployqt does
+# not always deploy it.
+$qoff = Join-Path $pkg 'platforms\qoffscreen.dll'
+if (-not (Test-Path $qoff) -and $env:QT_PATH) {
+    $src = Join-Path $env:QT_PATH 'plugins\platforms\qoffscreen.dll'
+    if (Test-Path $src) {
+        Copy-Item $src $qoff -Force
+        Write-Host 'platforms\qoffscreen.dll copied from QT_PATH for headless smoke'
+    }
+}
+
 # --- 4. required paths ------------------------------------------------------
 $required = @(
     'Opentoonz.exe',
@@ -203,18 +256,122 @@ if ($unresolved.Count -gt 0) {
 }
 Write-Host 'Import scan OK: every imported DLL resolves in package or System32.'
 
-# --- 6. smoke launch ---------------------------------------------------------
+# --- 6. smoke: pre-GUI checks, then GUI launch ------------------------------
 $exe = Join-Path $pkg 'Opentoonz.exe'
-$proc = Start-Process -FilePath $exe -WorkingDirectory $pkg -PassThru
-Start-Sleep -Seconds $SmokeSeconds
-if ($proc.HasExited) {
-    $hex = '0x{0:X8}' -f ($proc.ExitCode -band 0xFFFFFFFFL)
-    Write-Host "SMOKE FAIL: Opentoonz.exe exited early, code $($proc.ExitCode) ($hex)"
-    if ($hex -eq '0xC0000135') {
-        Write-Host 'STATUS_DLL_NOT_FOUND: a delay-loaded or plugin DLL is still missing; see import scan above.'
+$logDir = Join-Path ([System.IO.Path]::GetTempPath()) "opentoonz-smoke-$PID"
+New-Item -ItemType Directory -Force $logDir | Out-Null
+
+function Invoke-Captured([string]$Label, [string[]]$Arguments,
+                         [hashtable]$Env, [int]$TimeoutSeconds,
+                         [bool]$MustExit) {
+    $out = Join-Path $logDir "$Label.out.log"
+    $err = Join-Path $logDir "$Label.err.log"
+    $saved = @{}
+    foreach ($k in $Env.Keys) {
+        $saved[$k] = [Environment]::GetEnvironmentVariable($k)
+        [Environment]::SetEnvironmentVariable($k, $Env[$k])
     }
-    exit 1
+    try {
+        $startArgs = @{
+            FilePath = $exe; WorkingDirectory = $pkg; PassThru = $true
+            NoNewWindow = $true; RedirectStandardOutput = $out
+            RedirectStandardError = $err
+        }
+        if ($Arguments.Count -gt 0) { $startArgs.ArgumentList = $Arguments }
+        $proc = Start-Process @startArgs
+    } finally {
+        foreach ($k in $Env.Keys) {
+            [Environment]::SetEnvironmentVariable($k, $saved[$k])
+        }
+    }
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while (-not $proc.HasExited -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 500
+        $proc.Refresh()
+    }
+    $alive = -not $proc.HasExited
+    if ($alive -and $MustExit) {
+        Write-Host "SMOKE FAIL [$Label]: still running after ${TimeoutSeconds}s (expected exit)"
+        Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+        $alive = $false
+    } elseif ($alive) {
+        Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+        $proc.WaitForExit(5000) | Out-Null
+    }
+    $code = $null; $hex = 'n/a'
+    if ($proc.HasExited) {
+        $code = $proc.ExitCode
+        $hex = '0x{0:X8}' -f ($code -band 0xFFFFFFFFL)
+    }
+    Write-Host "[$Label] alive-after-${TimeoutSeconds}s=$alive exit=$code ($hex)"
+    foreach ($f in $out, $err) {
+        if ((Test-Path $f) -and (Get-Item $f).Length -gt 0) {
+            Write-Host "--- $f (tail) ---"
+            Get-Content $f -Tail 40 | ForEach-Object { Write-Host "  $_" }
+        }
+    }
+    return @{ Alive = $alive; ExitCode = $code; Hex = $hex }
 }
-Write-Host "SMOKE OK: Opentoonz.exe alive after $SmokeSeconds s (pid $($proc.Id))"
-Stop-Process -Id $proc.Id -Force
-exit 0
+
+function Show-EventLog([datetime]$Since) {
+    try {
+        $events = Get-WinEvent -FilterHashtable @{
+            LogName = 'Application'; StartTime = $Since
+            Id = 1000, 1001, 1026
+        } -ErrorAction Stop | Select-Object -First 5
+        foreach ($e in $events) {
+            Write-Host "EVENT $($e.TimeCreated) id=$($e.Id) $($e.ProviderName)"
+            ($e.Message -split "`n" | Select-Object -First 12) |
+                ForEach-Object { Write-Host "  $_" }
+        }
+    } catch {
+        Write-Host "EVENT LOG: no Application error events since $Since ($($_.Exception.Message))"
+    }
+}
+
+$baseEnv = @{
+    QT_DEBUG_PLUGINS = '1'
+    QT_LOGGING_RULES = 'qt.qpa.*=true'
+    QT_ENABLE_HIGHDPI_SCALING = '0'
+}
+# Pre-GUI: main.cpp handles these before QApplication, so a failure here
+# is DLL/static-init; success + GUI crash isolates platform/OpenGL/input.
+foreach ($check in @(@('version', '--version'),
+                     @('self-check-float', '--self-check-float'))) {
+    $r = Invoke-Captured $check[0] @($check[1]) $baseEnv 30 $true
+    if ($r.ExitCode -ne 0) {
+        Write-Host "SMOKE FAIL: $($check[1]) exited $($r.ExitCode) ($($r.Hex)) before GUI"
+        Show-EventLog (Get-Date).AddMinutes(-5)
+        exit 1
+    }
+}
+Write-Host 'Pre-GUI checks OK: exe loads, static init and float core pass.'
+
+# GUI: CI runners are headless/no-GPU. offscreen+software GL first (real
+# MainWindow construction, no DWM/Wintab/desktop-GL callback), then the
+# real windows platform via ANGLE/WARP as fallback.
+$attempts = @()
+if (Test-Path (Join-Path $pkg 'platforms\qoffscreen.dll')) {
+    $attempts += @{ Label = 'gui-offscreen'; Env = $baseEnv + @{
+        QT_QPA_PLATFORM = 'offscreen'; QT_OPENGL = 'software' } }
+}
+$attempts += @{ Label = 'gui-windows'; Env = $baseEnv + @{
+    QT_QPA_PLATFORM = 'windows'; QT_OPENGL = 'angle'
+    QT_ANGLE_PLATFORM = 'warp' } }
+
+$smokeStart = Get-Date
+foreach ($a in $attempts) {
+    $r = Invoke-Captured $a.Label @() $a.Env $SmokeSeconds $false
+    if ($r.Alive) {
+        Write-Host "SMOKE OK [$($a.Label)]: alive after $SmokeSeconds s"
+        exit 0
+    }
+    if ($r.Hex -eq '0xC0000135') {
+        Write-Host 'STATUS_DLL_NOT_FOUND: delay-loaded/plugin DLL missing; see QT_DEBUG_PLUGINS log above.'
+    } elseif ($r.Hex -eq '0xC000041D') {
+        Write-Host 'STATUS_FATAL_USER_CALLBACK_EXCEPTION: unhandled exception in a Qt platform/OpenGL/input callback (headless runner), DLLs already proven OK above.'
+    }
+}
+Write-Host 'SMOKE FAIL: GUI exited early on every platform attempt'
+Show-EventLog $smokeStart
+exit 1
