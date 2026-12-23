@@ -54,19 +54,19 @@ if (-not (Test-Path (Join-Path $pkg 'vc_redist.x64.exe')) -and
 # --- helpers ---------------------------------------------------------------
 function Get-PeImports([string]$Path) {
     # Pure-PowerShell PE import-table reader (no dumpbin dependency).
-    try { $b = [System.IO.File]::ReadAllBytes($Path) } catch { return @() }
-    if ($b.Length -lt 0x40 -or $b[0] -ne 0x4D -or $b[1] -ne 0x5A) { return @() }
+    try { $b = [System.IO.File]::ReadAllBytes($Path) } catch { return ,@() }
+    if ($b.Length -lt 0x40 -or $b[0] -ne 0x4D -or $b[1] -ne 0x5A) { return ,@() }
     $pe = [BitConverter]::ToInt32($b, 0x3C)
-    if ($pe -lt 0 -or $pe + 24 -gt $b.Length) { return @() }
-    if ($b[$pe] -ne 0x50 -or $b[$pe + 1] -ne 0x45) { return @() }
+    if ($pe -lt 0 -or $pe + 24 -gt $b.Length) { return ,@() }
+    if ($b[$pe] -ne 0x50 -or $b[$pe + 1] -ne 0x45) { return ,@() }
     $sections = [BitConverter]::ToUInt16($b, $pe + 6)
     $optSize = [BitConverter]::ToUInt16($b, $pe + 20)
     $opt = $pe + 24
     $magic = [BitConverter]::ToUInt16($b, $opt)
     $dd = $opt + $(if ($magic -eq 0x20B) { 112 } else { 96 })
-    if ($dd + 16 -gt $b.Length) { return @() }
+    if ($dd + 16 -gt $b.Length) { return ,@() }
     $importRva = [BitConverter]::ToUInt32($b, $dd + 8)
-    if ($importRva -eq 0) { return @() }
+    if ($importRva -eq 0) { return ,@() }
     $secTable = $opt + $optSize
     $convert = {
         param([uint32]$rva)
@@ -77,16 +77,19 @@ function Get-PeImports([string]$Path) {
             $vaddr = [BitConverter]::ToUInt32($b, $s + 12)
             $rawSize = [BitConverter]::ToUInt32($b, $s + 16)
             $rawPtr = [BitConverter]::ToUInt32($b, $s + 20)
-            $span = [Math]::Max($vsize, $rawSize)
-            if ($rva -ge $vaddr -and $rva -lt $vaddr + $span) {
-                return [int]($rawPtr + ($rva - $vaddr))
+            $span = [Math]::Max([long]$vsize, [long]$rawSize)
+            if ([long]$rva -ge [long]$vaddr -and
+                [long]$rva -lt [long]$vaddr + $span) {
+                $off = [long]$rawPtr + ([long]$rva - [long]$vaddr)
+                if ($off -lt 0 -or $off -ge [long]$b.Length) { return -1 }
+                return [int]$off
             }
         }
         return -1
     }
     $names = @()
     $desc = & $convert $importRva
-    if ($desc -lt 0) { return @() }
+    if ($desc -lt 0) { return ,@() }
     while ($desc + 20 -le $b.Length) {
         $nameRva = [BitConverter]::ToUInt32($b, $desc + 12)
         if ($nameRva -eq 0) { break }
@@ -98,7 +101,7 @@ function Get-PeImports([string]$Path) {
         }
         $desc += 20
     }
-    return $names
+    return ,$names
 }
 
 $repair = $env:OPENTOONZ_SKIP_DLL_REPAIR -ne '1'
@@ -232,7 +235,8 @@ while ($queue.Count -gt 0) {
     $key = $bin.ToLower()
     if ($scanned.ContainsKey($key)) { continue }
     $scanned[$key] = $true
-    foreach ($imp in (Get-PeImports $bin)) {
+    foreach ($imp in @(Get-PeImports $bin)) {
+        if (-not $imp) { continue }
         $name = [System.IO.Path]::GetFileName($imp)
         if ($name -match '^(api-ms-win-|ext-ms-)') { continue }
         $inPkg = Join-Path $pkg $name
@@ -277,7 +281,7 @@ function Invoke-Captured([string]$Label, [string[]]$Arguments,
             NoNewWindow = $true; RedirectStandardOutput = $out
             RedirectStandardError = $err
         }
-        if ($Arguments.Count -gt 0) { $startArgs.ArgumentList = $Arguments }
+        if ($null -ne $Arguments -and @($Arguments).Count -gt 0) { $startArgs.ArgumentList = $Arguments }
         $proc = Start-Process @startArgs
     } finally {
         foreach ($k in $Env.Keys) {
@@ -300,8 +304,14 @@ function Invoke-Captured([string]$Label, [string[]]$Arguments,
     }
     $code = $null; $hex = 'n/a'
     if ($proc.HasExited) {
-        $code = $proc.ExitCode
-        $hex = '0x{0:X8}' -f ($code -band 0xFFFFFFFFL)
+        try {
+            $code = [long]$proc.ExitCode
+            $unsigned = if ($code -lt 0) { $code + 4294967296L } else { $code }
+            $hex = '0x{0:X8}' -f $unsigned
+        } catch {
+            $code = $null; $hex = 'unavailable'
+            Write-Host "[$Label] ExitCode unavailable: $($_.Exception.Message)"
+        }
     }
     Write-Host "[$Label] alive-after-${TimeoutSeconds}s=$alive exit=$code ($hex)"
     foreach ($f in $out, $err) {
@@ -338,7 +348,7 @@ $baseEnv = @{
 # is DLL/static-init; success + GUI crash isolates platform/OpenGL/input.
 foreach ($check in @(@('version', '--version'),
                      @('self-check-float', '--self-check-float'))) {
-    $r = Invoke-Captured $check[0] @($check[1]) $baseEnv 30 $true
+    $r = Invoke-Captured -Label $check[0] -Arguments @($check[1]) -Env $baseEnv -TimeoutSeconds 30 -MustExit $true
     if ($r.ExitCode -ne 0) {
         Write-Host "SMOKE FAIL: $($check[1]) exited $($r.ExitCode) ($($r.Hex)) before GUI"
         Show-EventLog (Get-Date).AddMinutes(-5)
@@ -361,7 +371,7 @@ $attempts += @{ Label = 'gui-windows'; Env = $baseEnv + @{
 
 $smokeStart = Get-Date
 foreach ($a in $attempts) {
-    $r = Invoke-Captured $a.Label @() $a.Env $SmokeSeconds $false
+    $r = Invoke-Captured -Label $a.Label -Arguments @() -Env $a.Env -TimeoutSeconds $SmokeSeconds -MustExit $false
     if ($r.Alive) {
         Write-Host "SMOKE OK [$($a.Label)]: alive after $SmokeSeconds s"
         exit 0
